@@ -1,14 +1,4 @@
-def get_config(network):
-    configs = {
-        "mobilenetv1": cfg_mnet,
-        "mobilenetv1_0.25": cfg_mnet_025,
-        "mobilenetv1_0.50": cfg_mnet_050,
-        "mobilenetv2": cfg_mnet_v2,
-        "resnet50": cfg_re50,
-        "resnet34": cfg_re34,
-        "resnet18": cfg_re18
-    }
-    return configs.get(network, None)
+MOBILENET_V2_035 = "mobilenet_v2_0.35"
 
 
 cfg_mnet_025 = {
@@ -75,7 +65,28 @@ cfg_mnet_v2 = {
     'pretrain': True,
     'return_layers': [6, 13, 18],
     'in_channel': 32,
+    'fpn_in_channels': [32, 96, 1280],
     'out_channel': 128
+}
+
+cfg_mnet_v2_035 = {
+    'name': MOBILENET_V2_035,
+    'min_sizes': [[8, 16], [32, 64], [128, 256]],
+    'steps': [8, 16, 32],
+    'variance': [0.1, 0.2],
+    'clip': False,
+    'loc_weight': 2.0,
+    'batch_size': 32,
+    'epochs': 250,
+    'milestones': [190, 220],
+    'image_size': 320,
+    'pretrain': False,
+    'return_layers': [6, 13, 17],
+    'fpn_in_channels': [16, 32, 112],
+    'out_channel': 32,
+    'fpn_activation_slope': 0.0,
+    'ssh_activation_slope': 0.0,
+    'scale_min_face_size': True,
 }
 
 cfg_re18 = {
@@ -127,3 +138,20 @@ cfg_re50 = {
     'in_channel': 256,
     'out_channel': 256
 }
+
+
+_CONFIGS = {
+    "mobilenetv1": cfg_mnet,
+    "mobilenetv1_0.25": cfg_mnet_025,
+    "mobilenetv1_0.50": cfg_mnet_050,
+    "mobilenetv2": cfg_mnet_v2,
+    MOBILENET_V2_035: cfg_mnet_v2_035,
+    "resnet50": cfg_re50,
+    "resnet34": cfg_re34,
+    "resnet18": cfg_re18,
+}
+NETWORKS = tuple(_CONFIGS)
+
+
+def get_config(network):
+    return _CONFIGS.get(network)

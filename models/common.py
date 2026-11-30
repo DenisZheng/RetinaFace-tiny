@@ -52,6 +52,11 @@ class Conv2dNormActivation(nn.Sequential):
         if norm_layer is not None:
             layers.append(norm_layer(out_channels))
 
+        if activation_layer is nn.LeakyReLU and negative_slope == 0.0:
+            # 使用 ONNX Relu，让 ESP-DL 能融合 Conv + ReLU。
+            activation_layer = nn.ReLU
+            negative_slope = None
+
         if activation_layer is not None:
             params = {} if inplace is None else {"inplace": inplace}
             if negative_slope is not None:
@@ -98,7 +103,9 @@ class SSH(nn.Module):
     Combines 3x3, 5x5, and 7x7 convolutions with batch normalization and optional LeakyReLU activations.
     """
 
-    def __init__(self, in_channel: int, out_channels: int) -> None:
+    def __init__(
+        self, in_channel: int, out_channels: int, *, activation_slope: Optional[float] = None,
+    ) -> None:
         """
         Initializes the SSH module.
 
@@ -109,7 +116,7 @@ class SSH(nn.Module):
         super().__init__()
 
         assert out_channels % 4 == 0, "Output channel must be divisible by 4."
-        leaky = 0.1 if out_channels <= 64 else 0
+        leaky = (0.1 if out_channels <= 64 else 0) if activation_slope is None else activation_slope
 
         # 3x3 Convolution branch
         self.conv3X3 = Conv2dNormActivation(in_channel, out_channels // 2, kernel_size=3, activation_layer=None)
@@ -156,7 +163,10 @@ class FPN(nn.Module):
     Uses 1x1 convolutions for output layers and 3x3 convolutions for merging layers.
     """
 
-    def __init__(self, in_channels_list: List[int], out_channels: int) -> None:
+    def __init__(
+        self, in_channels_list: List[int], out_channels: int, *,
+        activation_slope: Optional[float] = None, static_upsample: bool = False,
+    ) -> None:
         """
         Initializes the FPN module.
 
@@ -165,7 +175,8 @@ class FPN(nn.Module):
             out_channels (int): Number of output channels for the feature pyramid.
         """
         super().__init__()
-        leaky = 0.1 if out_channels <= 64 else 0
+        leaky = (0.1 if out_channels <= 64 else 0) if activation_slope is None else activation_slope
+        self.static_upsample = static_upsample
         # Define 1x1 convolution output layers
         self.output1 = Conv2dNormActivation(in_channels_list[0], out_channels, kernel_size=1, negative_slope=leaky)
         self.output2 = Conv2dNormActivation(in_channels_list[1], out_channels, kernel_size=1, negative_slope=leaky)
@@ -174,6 +185,11 @@ class FPN(nn.Module):
         # Define merge layers using 3x3 convolutions
         self.merge1 = Conv2dNormActivation(out_channels, out_channels, kernel_size=3, negative_slope=leaky)
         self.merge2 = Conv2dNormActivation(out_channels, out_channels, kernel_size=3, negative_slope=leaky)
+
+    def _upsample(self, x: Tensor, reference: Tensor) -> Tensor:
+        if self.static_upsample:
+            return F.interpolate(x, scale_factor=2.0, mode="nearest")
+        return F.interpolate(x, size=reference.shape[2:], mode="nearest")
 
     def forward(self, inputs) -> List[Tensor]:
         """
@@ -193,10 +209,10 @@ class FPN(nn.Module):
         output3 = self.output3(inputs[2])
 
         # Merge outputs with upsampling and addition
-        upsample3 = F.interpolate(output3, size=output2.shape[2:], mode="nearest")
+        upsample3 = self._upsample(output3, output2)
         output2 = self.merge2(output2 + upsample3)
 
-        upsample2 = F.interpolate(output2, size=output1.shape[2:], mode="nearest")
+        upsample2 = self._upsample(output2, output1)
         output1 = self.merge1(output1 + upsample2)
 
         # Return merged feature maps

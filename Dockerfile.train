@@ -1,0 +1,19 @@
+FROM pytorch/pytorch:2.4.1-cuda12.1-cudnn9-runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    TZ=Asia/Shanghai
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        git tmux \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python -m pip install --no-cache-dir \
+        opencv-python-headless==4.10.0.84 \
+        numpy==1.26.4 \
+        onnx==1.16.2 \
+        onnxruntime==1.19.2 \
+        thop
+
+# 训练源码、数据和权重由宿主机挂载；量化使用独立的 ESP-PPQ 环境。
+WORKDIR /workspace/retinaface-pytorch

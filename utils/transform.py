@@ -6,7 +6,10 @@ from typing import Tuple
 from utils.box_utils import matrix_iof
 
 
-def _crop(image, boxes, labels, landmarks, image_size):
+BGR_MEAN = (104, 117, 123)
+
+
+def _crop(image, boxes, labels, landmarks, image_size, min_face_size=0):
     height, width, _ = image.shape
     pad_image_flag = True
 
@@ -55,10 +58,14 @@ def _crop(image, boxes, labels, landmarks, image_size):
         landmarks_t[:, :, :2] = np.minimum(landmarks_t[:, :, :2], roi[2:] - roi[:2])
         landmarks_t = landmarks_t.reshape([-1, 10])
 
-        # make sure that the cropped image contains at least one face > 16 pixel at training image scale
-        b_w_t = (boxes_t[:, 2] - boxes_t[:, 0] + 1) / w * image_size
-        b_h_t = (boxes_t[:, 3] - boxes_t[:, 1] + 1) / h * image_size
-        mask_b = np.minimum(b_w_t, b_h_t) > 0.0
+        widths = boxes_t[:, 2] - boxes_t[:, 0]
+        heights = boxes_t[:, 3] - boxes_t[:, 1]
+        if min_face_size:
+            # 按缩放后真实边长过滤；恰好 8px 的脸仍可匹配 8px Anchor。
+            mask_b = np.minimum(widths / w, heights / h) * image_size >= min_face_size
+        else:
+            # 保留其他模型原先的像素端点和过滤口径。
+            mask_b = np.minimum((widths + 1) / w, (heights + 1) / h) > 0
         boxes_t = boxes_t[mask_b]
         labels_t = labels_t[mask_b]
         landmarks_t = landmarks_t[mask_b]
@@ -199,6 +206,12 @@ def pad_image_to_square(image, bgr_mean, pad_image):
     return padded_image
 
 
+def preprocess_bgr(image, height, width, bgr_mean=BGR_MEAN, interpolation=cv2.INTER_LINEAR):
+    image = cv2.resize(image, (width, height), interpolation=interpolation).astype(np.float32)
+    image -= bgr_mean
+    return np.ascontiguousarray(image.transpose(2, 0, 1))
+
+
 def resize_subtract_mean(image, target_size, bgr_mean):
     # Define interpolation methods
     interpolation_methods = [
@@ -209,29 +222,19 @@ def resize_subtract_mean(image, target_size, bgr_mean):
         cv2.INTER_LANCZOS4
     ]
 
-    # Randomly select an interpolation method
-    interpolation_method = random.choice(interpolation_methods)
-
-    # Resize the image
-    resized_image = cv2.resize(image, (target_size, target_size), interpolation=interpolation_method)
-
-    # Convert image to float32
-    resized_image = resized_image.astype(np.float32)
-
-    # Subtract the RGB mean
-    resized_image -= bgr_mean
-
-    # Transpose the image to (C, H, W)
-    processed_image = resized_image.transpose(2, 0, 1)
-
-    return processed_image
+    return preprocess_bgr(
+        image, target_size, target_size, bgr_mean, random.choice(interpolation_methods),
+    )
 
 
 class Augmentation:
 
-    def __init__(self, image_size: int, bgr_mean: Tuple[int]):
+    def __init__(
+        self, image_size: int, bgr_mean: Tuple[int, int, int], *, scale_min_face_size: bool = False,
+    ):
         self.image_size = image_size
         self.bgr_mean = bgr_mean
+        self.min_face_size = max(1, round(16 * image_size / 640)) if scale_min_face_size else 0
 
     def __call__(self, image, targets):
         assert targets.shape[0] > 0, "This image does not have ground truth."
@@ -240,7 +243,9 @@ class Augmentation:
         labels = targets[:, -1].copy()
         landmarks = targets[:, 4:-1].copy()
 
-        image, boxes, labels, landmarks, requires_padding = _crop(image, boxes, labels, landmarks, self.image_size)
+        image, boxes, labels, landmarks, requires_padding = _crop(
+            image, boxes, labels, landmarks, self.image_size, self.min_face_size,
+        )
 
         # Apply image distortions
         image = distort_image(image)

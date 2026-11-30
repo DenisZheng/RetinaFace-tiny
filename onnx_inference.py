@@ -8,7 +8,9 @@ import torch
 from utils.general import draw_detections
 from utils.box_utils import decode, decode_landmarks, nms
 from layers import PriorBox
-from config import get_config
+from config import MOBILENET_V2_035, NETWORKS, get_config
+from utils.espdl import ESPDL_INPUT_SIZES, ESPDL_OUTPUT_NAMES, restore_espdl_outputs
+from utils.transform import preprocess_bgr
 
 
 def parse_arguments():
@@ -25,10 +27,7 @@ def parse_arguments():
         '-n', '--network',
         type=str,
         default='mobilenetv2',
-        choices=[
-            'mobilenetv1', 'mobilenetv1_0.25', 'mobilenetv1_0.50',
-            'mobilenetv2', 'resnet50', 'resnet34', 'resnet18'
-        ],
+        choices=NETWORKS,
         help='Backbone network architecture to use'
     )
 
@@ -105,6 +104,15 @@ class RetinaFaceONNXInference:
         self.ort_session = ort.InferenceSession(model_path)
         # Config for prior boxes
         self.cfg = get_config(model_name)
+        self.espdl_size = None
+        if model_name == MOBILENET_V2_035:
+            inputs = self.ort_session.get_inputs()
+            if (len(inputs) != 1 or inputs[0].name != "input" or inputs[0].shape[:2] != [1, 3] or
+                    tuple(inputs[0].shape[2:]) not in ESPDL_INPUT_SIZES):
+                raise ValueError("Experiment B requires a fixed 320x320 or 128x96 ONNX input")
+            if tuple(value.name for value in self.ort_session.get_outputs()) != ESPDL_OUTPUT_NAMES:
+                raise ValueError("Experiment B requires the ordered nine ESP-DL outputs")
+            self.espdl_size = tuple(inputs[0].shape[2:])
 
     @staticmethod
     def preprocess_image(image, rgb_mean=(104, 117, 123)):
@@ -116,16 +124,21 @@ class RetinaFaceONNXInference:
 
     def infer(self, image_path):
         # Load and preprocess image
-        original_image = cv2.imread(image_path)
-        img_height, img_width, _ = original_image.shape
-        image = self.preprocess_image(original_image)
+        original_image = cv2.imread(image_path, cv2.IMREAD_COLOR)
+        if original_image is None:
+            raise ValueError(f"Cannot read image: {image_path}")
+        img_height, img_width = original_image.shape[:2]
+        height, width = self.espdl_size or (img_height, img_width)
+        if self.espdl_size is not None:
+            image = preprocess_bgr(original_image, height, width)[None]
+            outputs = restore_espdl_outputs(self.ort_session.run(list(ESPDL_OUTPUT_NAMES), {"input": image}))
+        else:
+            image = self.preprocess_image(original_image)
+            outputs = self.ort_session.run(None, {"input": image})
+        loc, conf, landmarks = (out.squeeze(0) for out in outputs)
 
-        # Run ONNX model inference
-        outputs = self.ort_session.run(None, {'input': image})
-        loc, conf, landmarks = outputs[0].squeeze(0), outputs[1].squeeze(0), outputs[2].squeeze(0)
-
-        # Generate anchor boxes
-        priorbox = PriorBox(self.cfg, image_size=(img_height, img_width))
+        # Anchor 按模型输入尺寸生成，后处理仍映射回原图。
+        priorbox = PriorBox(self.cfg, image_size=(height, width))
         priors = priorbox.generate_anchors()
 
         # Decode boxes and landmarks

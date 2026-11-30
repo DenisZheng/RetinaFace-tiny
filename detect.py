@@ -7,10 +7,11 @@ import numpy as np
 import torch
 
 from layers import PriorBox
-from config import get_config
+from config import NETWORKS, get_config
 from models import RetinaFace
 from utils.general import draw_detections
 from utils.box_utils import decode, decode_landmarks, nms
+from utils.transform import BGR_MEAN, preprocess_bgr
 
 
 def parse_arguments():
@@ -27,10 +28,7 @@ def parse_arguments():
         '-n', '--network',
         type=str,
         default='mobilenetv2',
-        choices=[
-            'mobilenetv1', 'mobilenetv1_0.25', 'mobilenetv1_0.50',
-            'mobilenetv2', 'resnet50', 'resnet34', 'resnet18'
-        ],
+        choices=NETWORKS,
         help='Backbone network architecture to use'
     )
 
@@ -80,8 +78,15 @@ def parse_arguments():
         default='./assets/test.jpg',
         help='Path to the input image'
     )
+    parser.add_argument('--height', type=int, help='Resize to a fixed input height.')
+    parser.add_argument('--width', type=int, help='Resize to a fixed input width.')
 
-    return parser.parse_args()
+    params = parser.parse_args()
+    if (params.height is None) != (params.width is None) or (
+        params.height is not None and min(params.height, params.width) <= 0
+    ):
+        parser.error('--height and --width must be positive and specified together')
+    return params
 
 
 @torch.no_grad()
@@ -104,11 +109,8 @@ def main(params):
     if cfg is None:
         raise KeyError(f"Config file for {params.network} not found!")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    rgb_mean = (104, 117, 123)
-    resize_factor = 1
-
-    # model initialization
-    model = RetinaFace(cfg=cfg)
+    # 已有检测权重包含 Backbone，不在推理时重复下载预训练权重。
+    model = RetinaFace(cfg={**cfg, 'pretrain': False})
     model.to(device)
     model.eval()
 
@@ -119,12 +121,16 @@ def main(params):
 
     # read image
     original_image = cv2.imread(params.image_path, cv2.IMREAD_COLOR)
-    image = np.float32(original_image)
-    img_height, img_width, _ = image.shape
-
-    # normalize image
-    image -= rgb_mean
-    image = image.transpose(2, 0, 1)  # HWC -> CHW
+    if original_image is None:
+        raise ValueError(f"Cannot read image: {params.image_path}")
+    original_h, original_w = original_image.shape[:2]
+    img_height, img_width = params.height or original_h, params.width or original_w
+    if params.height is None:
+        image = original_image.astype(np.float32)
+        image -= BGR_MEAN
+        image = image.transpose(2, 0, 1)
+    else:
+        image = preprocess_bgr(original_image, img_height, img_width)
     image = torch.from_numpy(image).unsqueeze(0)  # 1CHW
     image = image.to(device)
 
@@ -140,11 +146,11 @@ def main(params):
     landmarks = decode_landmarks(landmarks, priors, cfg['variance'])
 
     # scale adjustments
-    bbox_scale = torch.tensor([img_width, img_height] * 2, device=device)
-    boxes = (boxes * bbox_scale / resize_factor).cpu().numpy()
+    bbox_scale = torch.tensor([original_w, original_h] * 2, device=device)
+    boxes = (boxes * bbox_scale).cpu().numpy()
 
-    landmark_scale = torch.tensor([img_width, img_height] * 5, device=device)
-    landmarks = (landmarks * landmark_scale / resize_factor).cpu().numpy()
+    landmark_scale = torch.tensor([original_w, original_h] * 5, device=device)
+    landmarks = (landmarks * landmark_scale).cpu().numpy()
 
     scores = conf.cpu().numpy()[:, 1]
 

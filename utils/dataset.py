@@ -1,4 +1,5 @@
-import os
+from pathlib import Path
+
 import cv2
 import numpy as np
 
@@ -7,68 +8,73 @@ import torch.utils.data as data
 
 
 class WiderFaceDetection(data.Dataset):
-    def __init__(self, root: str, transform=None):
-        self.root = root
+    def __init__(self, root: str, transform=None, *, allow_bbox_only=False, skip_empty=False):
+        self.root = Path(root)
         self.transform = transform
         self.image_paths = []
         self.words = []
-        self._parse_labels(self.root)
+        self._parse_labels(allow_bbox_only, skip_empty)
 
-    def _parse_labels(self, root):
-        with open(os.path.join(root, 'label.txt'), 'r') as f:
-            lines = f.read().splitlines()
+    def _parse_labels(self, allow_bbox_only, skip_empty):
+        label_file = self.root / 'label.txt'
+        allowed_fields = (4, 19, 20) if allow_bbox_only else (19, 20)
+        labels = None
+        with label_file.open(encoding='utf-8-sig') as f:
+            for lineno, line in enumerate(f, start=1):
+                line = line.strip()
+                if not line:
+                    continue
+                if line.startswith('#'):
+                    name = line[1:].strip()
+                    if not name:
+                        raise ValueError(f"{label_file}:{lineno}: missing image path")
+                    self.image_paths.append(self.root / 'images' / name)
+                    labels = []
+                    self.words.append(labels)
+                    continue
 
-        labels = []
-        for line in lines:
-            if line.startswith('#'):
-                if labels:
-                    self.words.append(labels.copy())
-                    labels.clear()
-                image_path = os.path.join(root, 'images', line[2:])
-                self.image_paths.append(image_path)
-            else:
-                labels.append([float(x) for x in line.split(' ')])
-        self.words.append(labels)
+                if labels is None:
+                    raise ValueError(f"{label_file}:{lineno}: label before image header")
+                try:
+                    fields = [float(x) for x in line.split()]
+                except ValueError as exc:
+                    raise ValueError(f"{label_file}:{lineno}: invalid annotation") from exc
+                if len(fields) not in allowed_fields or not np.isfinite(fields).all():
+                    raise ValueError(f"{label_file}:{lineno}: expected {allowed_fields} finite fields")
+                # WIDER FACE 可带零面积框；它们不能用于 IoU 或框编码。
+                if fields[2] > 0 and fields[3] > 0:
+                    labels.append(fields)
+
+        if skip_empty:
+            records = [(path, labels) for path, labels in zip(self.image_paths, self.words) if labels]
+            self.image_paths = [path for path, _ in records]
+            self.words = [labels for _, labels in records]
+        if not self.image_paths:
+            raise ValueError(f"No usable image records in {label_file}")
 
     def __len__(self):
         return len(self.image_paths)
 
     def __getitem__(self, index):
-        image = cv2.imread(self.image_paths[index])
-        height, width, _ = image.shape
+        path = self.image_paths[index]
+        image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError(f"Cannot read image: {path}")
 
         labels = self.words[index]
-        annotations = np.zeros((0, 15))
-        if not labels:
-            return torch.from_numpy(image), annotations
+        target = np.empty((len(labels), 15), dtype=np.float32)
+        for row, label in zip(target, labels):
+            x, y, w, h = label[:4]
+            row[:4] = x, y, x + w, y + h
+            if len(label) == 4:
+                row[4:] = -1
+            else:
+                # 跳过每点 visibility；仍以首个关键点 x < 0 表示没有关键点监督。
+                row[4:14] = [label[i] for i in (4, 5, 7, 8, 10, 11, 13, 14, 16, 17)]
+                row[14] = 1 if label[4] >= 0 else -1
 
-        for label in labels:
-            annotation = np.zeros((1, 15))
-            # bbox
-            annotation[0, 0] = label[0]  # x1
-            annotation[0, 1] = label[1]  # y1
-            annotation[0, 2] = label[0] + label[2]  # x2
-            annotation[0, 3] = label[1] + label[3]  # y2
-
-            # landmarks
-            annotation[0, 4] = label[4]    # l0_x
-            annotation[0, 5] = label[5]    # l0_y
-            annotation[0, 6] = label[7]    # l1_x
-            annotation[0, 7] = label[8]    # l1_y
-            annotation[0, 8] = label[10]   # l2_x
-            annotation[0, 9] = label[11]   # l2_y
-            annotation[0, 10] = label[13]  # l3_x
-            annotation[0, 11] = label[14]  # l3_y
-            annotation[0, 12] = label[16]  # l4_x
-            annotation[0, 13] = label[17]  # l4_y
-            annotation[0, 14] = 1 if label[4] >= 0 else -1
-
-            annotations = np.append(annotations, annotation, axis=0)
-
-        target = np.array(annotations)
         if self.transform is not None:
             image, target = self.transform(image, target)
-
         return torch.from_numpy(image), target
 
     @staticmethod

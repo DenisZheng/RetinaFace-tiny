@@ -5,6 +5,7 @@ from torch import nn, Tensor
 import torch.nn.functional as F
 import torchvision.models._utils as _utils
 
+from config import MOBILENET_V2_035
 from models.backbones import (
     mobilenet_v1_025,
     mobilenet_v1_050,
@@ -29,10 +30,9 @@ def get_layer_extractor(cfg, backbone):
     Returns:
         IntermediateLayerGetter or IntermediateLayerGetterByIndex: The appropriate layer getter.
     """
-    if cfg['name'] == "mobilenet_v2":
-        return IntermediateLayerGetterByIndex(backbone, [6, 13, 18])
-    else:
-        return _utils.IntermediateLayerGetter(backbone, cfg['return_layers'])
+    if cfg['name'] in ("mobilenet_v2", MOBILENET_V2_035):
+        return IntermediateLayerGetterByIndex(backbone, cfg['return_layers'])
+    return _utils.IntermediateLayerGetter(backbone, cfg['return_layers'])
 
 
 def build_backbone(name, pretrained=False):
@@ -46,6 +46,12 @@ def build_backbone(name, pretrained=False):
     Returns:
         nn.Module: The chosen backbone network.
     """
+    if name == MOBILENET_V2_035:
+        backbone = mobilenet_v2(pretrained=False, width_mult=0.35)
+        # 层提取器会执行整个 features，不能只改变 return_layers。
+        backbone.features = backbone.features[:18]
+        return backbone
+
     backbone_map = {
         'mobilenet0.25': lambda: mobilenet_v1_025(pretrained=pretrained),
         'mobilenet0.50': mobilenet_v1_050,
@@ -132,40 +138,32 @@ class LandmarkHead(nn.Module):
 
 
 class RetinaFace(nn.Module):
-    def __init__(self, cfg: dict = None) -> None:
-        """
-        RetinaFace model constructor.
-
-        Args:
-            cfg (dict): A configuration dictionary containing model parameters.
-        """
+    def __init__(self, cfg: dict = None, export_espdl: bool = False) -> None:
         super().__init__()
+        self.export_espdl = export_espdl
         backbone = build_backbone(cfg['name'], cfg['pretrain'])
         self.fx = get_layer_extractor(cfg, backbone)  # feature extraction
 
         num_anchors = 2
-        base_in_channels = cfg['in_channel']
         out_channels = cfg['out_channel']
+        fpn_in_channels = cfg.get('fpn_in_channels')
+        if fpn_in_channels is None:
+            fpn_in_channels = [cfg['in_channel'] * factor for factor in (2, 4, 8)]
 
-        if cfg['name'] == "mobilenet_v2":
-            fpn_in_channels = [32, 96, 1280]  # mobilenet v2
-        else:
-            fpn_in_channels = [
-                base_in_channels * 2,
-                base_in_channels * 4,
-                base_in_channels * 8,
-            ]
-
-        self.fpn = FPN(fpn_in_channels, out_channels)
-        self.ssh1 = SSH(out_channels, out_channels)
-        self.ssh2 = SSH(out_channels, out_channels)
-        self.ssh3 = SSH(out_channels, out_channels)
+        self.fpn = FPN(
+            fpn_in_channels, out_channels,
+            activation_slope=cfg.get('fpn_activation_slope'), static_upsample=export_espdl,
+        )
+        ssh_slope = cfg.get('ssh_activation_slope')
+        self.ssh1 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
+        self.ssh2 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
+        self.ssh3 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
 
         self.class_head = ClassHead(in_channels=cfg['out_channel'], num_anchors=num_anchors, fpn_num=3)
         self.bbox_head = BboxHead(in_channels=cfg['out_channel'], num_anchors=num_anchors, fpn_num=3)
         self.landmark_head = LandmarkHead(in_channels=cfg['out_channel'], num_anchors=num_anchors, fpn_num=3)
 
-    def forward(self, x: Tensor) -> Tuple[Tensor, Tensor, Tensor]:
+    def forward(self, x: Tensor) -> Tuple[Tensor, ...]:
         out = self.fx(x)
         fpn = self.fpn(out)
 
@@ -175,6 +173,16 @@ class RetinaFace(nn.Module):
         feature3 = self.ssh3(fpn[2])
 
         features = [feature1, feature2, feature3]
+
+        if self.export_espdl:
+            outputs = []
+            for i, feature in enumerate(features):
+                outputs.extend((
+                    self.class_head.class_head[i](feature),
+                    self.bbox_head.bbox_head[i](feature),
+                    self.landmark_head.landmark_head[i](feature),
+                ))
+            return tuple(outputs)
 
         classifications = self.class_head(features)
         bbox_regressions = self.bbox_head(features)

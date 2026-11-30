@@ -2,14 +2,18 @@ import os
 import cv2
 import time
 import argparse
+from pathlib import Path
+
 import numpy as np
 
 import torch
 
 from layers import PriorBox
-from config import get_config
+from config import MOBILENET_V2_035, NETWORKS, get_config
 from models import RetinaFace
 from utils.box_utils import decode, decode_landmarks, nms
+from utils.transform import BGR_MEAN
+from utils.validation import evaluate_ap50, validation_loader
 
 
 
@@ -27,10 +31,7 @@ def parse_arguments():
         '--network',
         type=str,
         default='mobilenetv1',
-        choices=[
-            'mobilenetv1', 'mobilenetv1_0.25', 'mobilenetv1_0.50',
-            'mobilenetv2', 'resnet50', 'resnet34', 'resnet18'
-        ],
+        choices=NETWORKS,
         help='Backbone network architecture'
     )
 
@@ -67,7 +68,19 @@ def parse_arguments():
         help='Path to the dataset folder'
     )
 
-    return parser.parse_args()
+    parser.add_argument(
+        '--val-data',
+        help='Compute fixed training-size AP50 on this labeled directory (experiment B defaults to val).'
+    )
+    parser.add_argument(
+        '--wider-txt',
+        action='store_true',
+        help='Write predictions for the official WIDER FACE Easy/Medium/Hard evaluator.'
+    )
+    params = parser.parse_args()
+    if params.val_data is not None and (params.origin_size or params.wider_txt):
+        parser.error('--val-data cannot be combined with --origin-size or --wider-txt')
+    return params
 
 
 @torch.no_grad()
@@ -102,11 +115,8 @@ def main(params):
         raise KeyError(f"Config file for {params.network} not found!")
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    rgb_mean = (104, 117, 123)
-    resize_factor = 1
-
-    # model initialization
-    model = RetinaFace(cfg=cfg)
+    # 权重文件包含整个模型，评估不需要另外下载预训练 Backbone。
+    model = RetinaFace(cfg={**cfg, 'pretrain': False})
     model.to(device)
 
     # loading state_dict
@@ -115,6 +125,14 @@ def main(params):
     print("Model loaded successfully!")
 
     model.eval()
+    val_data = params.val_data
+    if params.network == MOBILENET_V2_035 and not (params.wider_txt or params.origin_size):
+        val_data = val_data or Path(params.dataset_folder).parent
+    if val_data is not None:
+        loader = validation_loader(val_data, cfg['image_size'], cfg['batch_size'], num_workers=0)
+        ap50 = evaluate_ap50(model, loader, cfg, device, params.conf_threshold, params.nms_threshold)
+        print(f"Independent validation AP50 ({cfg['image_size']}x{cfg['image_size']}): {ap50:.4%}")
+        return
 
     # testing dataset
     testset_folder = params.dataset_folder
@@ -139,7 +157,7 @@ def main(params):
         img_height, img_width, _ = image.shape
 
         # normalize image
-        image -= rgb_mean
+        image -= BGR_MEAN
         image = image.transpose(2, 0, 1)  # HWC -> CHW
         image = torch.from_numpy(image).unsqueeze(0)  # 1CHW
         image = image.to(device)
