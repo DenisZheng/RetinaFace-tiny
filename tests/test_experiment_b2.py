@@ -12,14 +12,15 @@ import torch
 
 from config import MOBILENET_V2_035, get_config
 from evaluate_widerface import export_predictions, parse_arguments as eval_args
-from layers import MultiBoxLoss
+from layers import MultiBoxLoss, PriorBox
+from models import RetinaFace
 from models.common import SSH
 from scripts.check_anchors import check_coverage
 from scripts.check_small_face_replay import replay_crop
-from train import main as train, parse_args as train_args
+from train import main as train, parse_args as train_args, train_one_epoch
 from utils import transform
 from utils.box_utils import MIN_GT_IOU, _force_unique_priors, decode, match
-from utils.training import build_b2_optimizer
+from utils.training import ModelEMA, build_b2_optimizer
 from utils.transform import Augmentation, BGR_MEAN
 from utils.validation import ValidationResize
 
@@ -249,6 +250,63 @@ class WiderExportTests(unittest.TestCase):
 
 
 class TrainingRecipeTests(unittest.TestCase):
+    def test_training_moves_every_target_at_the_batch_boundary(self):
+        device = torch.device('cpu')
+        transfers = []
+
+        class TrackedTarget(torch.Tensor):
+            def to(self, device, *, non_blocking=False):
+                transfers.append((device, non_blocking))
+                return self.as_subclass(torch.Tensor).to(device, non_blocking=non_blocking)
+
+        model = torch.nn.Linear(1, 1)
+        optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+        batches = [(torch.ones(2, 1), [torch.ones(1).as_subclass(TrackedTarget) for _ in range(2)])
+                   for _ in range(2)]
+
+        def criterion(outputs, targets):
+            loss = (outputs - torch.stack(targets)).square().mean()
+            return loss, loss * 0, loss * 0
+
+        with redirect_stdout(StringIO()):
+            train_one_epoch(model, criterion, optimizer, batches, 0, device, loc_weight=1, epochs=1)
+        self.assertEqual(transfers, [(device, True)] * 4)
+
+    @unittest.skipUnless(torch.cuda.is_available(), 'CUDA device required for AMP training')
+    def test_cuda_training_keeps_every_batch_on_one_device(self):
+        device = torch.device('cuda', torch.cuda.current_device())
+        cfg = get_config(MOBILENET_V2_035)
+        size = 64
+        model = RetinaFace(cfg).to(device)
+        priors = PriorBox(cfg, (size, size)).generate_anchors()
+        criterion = MultiBoxLoss(priors, 0.35, 7, cfg['variance'], device=device)
+        optimizer = build_b2_optimizer(model, 1e-4, .9, 5e-4)
+        ema = ModelEMA(model)
+        # 用较小的初始倍率，避免随机输入的启动阶段溢出影响设备回归。
+        scaler = torch.amp.GradScaler('cuda', init_scale=1.0)
+        target = torch.tensor([[.25, .25, .5, .5] + [.375, .375] * 5 + [1.]])
+        rng = torch.Generator().manual_seed(7)
+        batches = [(torch.rand(2, 3, size, size, generator=rng).pin_memory(),
+                    [target.clone().pin_memory() for _ in range(2)]) for _ in range(2)]
+        image_devices, loss_devices = [], []
+
+        def observe_input(module, inputs):
+            image_devices.append(inputs[0].device)
+
+        def observe_loss(module, inputs):
+            outputs, targets = inputs
+            self.assertEqual(len(targets), 2)
+            self.assertEqual(len(outputs), 3)
+            loss_devices.append(tuple(x.device for x in (module.priors, *outputs, *targets)))
+
+        with model.register_forward_pre_hook(observe_input), criterion.register_forward_pre_hook(observe_loss), \
+             redirect_stdout(StringIO()):
+            train_one_epoch(model, criterion, optimizer, batches, 0, device, cfg['loc_weight'], epochs=1,
+                            scaler=scaler, ema=ema, grad_clip=10.0)
+        self.assertEqual(image_devices, [device] * 2)
+        self.assertEqual(loss_devices, [(device,) * 6] * 2)
+        self.assertEqual(ema.updates, 2)
+
     def test_b2_weight_decay_excludes_bn_and_bias_but_includes_depthwise(self):
         ordinary = torch.nn.Conv2d(2, 2, 1)
         depthwise = torch.nn.Conv2d(2, 2, 3, groups=2, bias=False)

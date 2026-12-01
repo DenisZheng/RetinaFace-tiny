@@ -106,6 +106,7 @@ def train_one_epoch(
         start_time = time.time()
         lr = optimizer.param_groups[0]["lr"]
         images = images.to(device, non_blocking=True)
+        targets = [target.to(device, non_blocking=True) for target in targets]
         optimizer.zero_grad(set_to_none=True)
         with torch.amp.autocast(device.type, enabled=scaler is not None):
             outputs = model(images)
