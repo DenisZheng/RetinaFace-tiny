@@ -1,5 +1,6 @@
 from contextlib import redirect_stdout
 from io import StringIO
+from itertools import permutations, product
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -13,10 +14,11 @@ from config import MOBILENET_V2_035, get_config
 from evaluate_widerface import export_predictions, parse_arguments as eval_args
 from layers import MultiBoxLoss
 from models.common import SSH
+from scripts.check_anchors import check_coverage
 from scripts.check_small_face_replay import replay_crop
 from train import main as train, parse_args as train_args
 from utils import transform
-from utils.box_utils import decode, match
+from utils.box_utils import MIN_GT_IOU, _force_unique_priors, decode, match
 from utils.training import build_b2_optimizer
 from utils.transform import Augmentation, BGR_MEAN
 from utils.validation import ValidationResize
@@ -64,6 +66,33 @@ class SupervisionTests(unittest.TestCase):
 
     def test_reversed_annotation_order(self):
         self.assert_matches([3, 2, 1, 0])
+
+    def test_conflict_chain_reassigns_the_first_gt_to_keep_both(self):
+        iou = torch.tensor([[0.90, 0.80], [0.85, 0.10]])
+        assigned = _force_unique_priors(iou, iou.amax(dim=1) >= MIN_GT_IOU)
+        self.assertEqual(assigned.tolist(), [1, 0])
+
+    def test_unique_matching_cardinality_matches_exhaustive_oracle(self):
+        choices = list(permutations(range(3)))
+        for bits in product((False, True), repeat=9):
+            eligible_edges = torch.tensor(bits).view(3, 3)
+            iou = eligible_edges.float() * torch.tensor([[.9, .8, .7], [.85, .6, .4], [.65, .6, .2]])
+            assigned = _force_unique_priors(iou, eligible_edges.any(dim=1))
+            pairs = [(gt, anchor) for anchor, gt in enumerate(assigned.tolist()) if gt >= 0]
+            expected = max(sum(bits[3 * gt + anchor] for gt, anchor in enumerate(order)) for order in choices)
+            self.assertEqual(len(pairs), expected, bits)
+            self.assertEqual(len({gt for gt, _ in pairs}), expected)
+            self.assertTrue(all(bits[3 * gt + anchor] for gt, anchor in pairs))
+
+    def test_anchor_report_distinguishes_eligible_unmatched_from_all_unmatched(self):
+        cfg = get_config(MOBILENET_V2_035)
+        boxes = torch.tensor([[2., 2., 6., 6.], [2., 2., 6., 6.], [75., 75., 77., 77.]])
+        targets = torch.cat((boxes / torch.tensor([128, 96, 128, 96]), torch.full((3, 11), -1.)), dim=1)
+        with redirect_stdout(StringIO()):
+            report = check_coverage([targets], cfg, 96, 128, False, 0.35)
+        self.assertEqual(report['anchors_per_image'], 504)
+        self.assertEqual(report['unmatched_gt'], 2)
+        self.assertEqual(report['eligible_unmatched'], 1)
 
     def test_ignore_has_no_gradients_and_face_without_landmarks_still_trains(self):
         loss = MultiBoxLoss(self.priors, 0.35, 7, VARIANCE)
@@ -135,6 +164,20 @@ class GeometryTests(unittest.TestCase):
                 expected = np.array([5, 5, 15, 15] + [6, 8] * 5) + offset
                 np.testing.assert_allclose(transformed[0, :14] * side, expected, atol=1e-5)
 
+    def test_oversize_color_brightness_changes_only_real_pixels(self):
+        image = np.full((20, 20, 3), 60, dtype=np.uint8)
+        target = np.array([[5, 5, 15, 15] + [6, 8] * 5 + [1]], dtype=np.float32)
+        aug = Augmentation(30, BGR_MEAN, crop_scales=(1.5,))
+        # 进入先加亮的分支；其他颜色操作和翻转关闭。裁剪左、上各补 10px。
+        with patch('utils.transform.random.randrange', side_effect=lambda lo, hi: lo), \
+             patch('utils.transform.random.random', side_effect=[.9, .9, .1, .1, .1, .1]), \
+             patch('utils.transform.random.uniform', return_value=20):
+            pixels, transformed = aug(image, target)
+        self.assertEqual(np.count_nonzero(pixels[:, :10, :]), 0)
+        self.assertEqual(np.count_nonzero(pixels[:, :, :10]), 0)
+        np.testing.assert_array_equal(pixels[:, 10, 10], 80 - np.array(BGR_MEAN))
+        np.testing.assert_allclose(transformed[0, :14] * 30, target[0, :14] + 10, atol=1e-5)
+
     def test_letterbox_rounding_keeps_pixels_boxes_and_points_aligned(self):
         image = np.full((3, 7, 3), 60, dtype=np.uint8)
         target = np.array([[0., 1., 7., 3.] + [3.5, 2.] * 5 + [1.],
@@ -169,12 +212,40 @@ class WiderExportTests(unittest.TestCase):
                 box = [8 / 7, 3., 40 / 7, 4.]
                 return torch.tensor([box, box, [1., 0., 6., 1.]]), torch.tensor([0.8, 0.99, 0.95])
 
-            with redirect_stdout(StringIO()):
+            log = StringIO()
+            with redirect_stdout(log):
                 export_predictions(args, predict, torch.device('cpu'))
                 with self.assertRaises(FileExistsError):
                     export_predictions(args, predict, torch.device('cpu'))
+            self.assertIn('upscaled=1', log.getvalue())
             lines = (args.save_folder / '0--Event' / 'photo.txt').read_text().splitlines()
             self.assertEqual(lines, ['0--Event/photo.jpg', '1', '1.0000 1.0000 4.0000 1.0000 0.990000'])
+
+    def test_fixed_no_upscale_keeps_geometry_for_both_model_adapters(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            image = root / 'images' / '0--Event' / 'photo.jpg'
+            image.parent.mkdir(parents=True)
+            self.assertTrue(cv2.imwrite(str(image), np.full((11, 17, 3), 60, dtype=np.uint8)))
+            (root / 'label.txt').write_text('# 0--Event/photo.jpg\n1 2 4 5\n', encoding='utf-8')
+            for name, flags in (('retina', []), ('scrfd', ['--scrfd-source', 'SCRFD-tiny'])):
+                with self.subTest(model=name):
+                    args = eval_args(['--wider-txt', '--fixed-size', '32', '--no-upscale', *flags,
+                                      '--dataset-folder', str(root / 'images'), '--save-folder', str(root / name)])
+
+                    def predict(pixels):
+                        self.assertEqual(tuple(pixels.shape), (1, 3, 32, 32))
+                        self.assertEqual(tuple(torch.nonzero(pixels[0, 0]).amin(dim=0).tolist()), (10, 7))
+                        self.assertEqual(tuple(torch.nonzero(pixels[0, 0]).amax(dim=0).tolist()), (20, 23))
+                        return torch.tensor([[8., 12., 12., 17.]]), torch.tensor([.9])
+
+                    log = StringIO()
+                    with redirect_stdout(log):
+                        export_predictions(args, predict, torch.device('cpu'))
+                    self.assertIn('upscaled=0', log.getvalue())
+                    self.assertIn('would_upscale=1', log.getvalue())
+                    lines = (args.save_folder / '0--Event' / 'photo.txt').read_text().splitlines()
+                    self.assertEqual(lines[2], '1.0000 2.0000 4.0000 5.0000 0.900000')
 
 
 class TrainingRecipeTests(unittest.TestCase):

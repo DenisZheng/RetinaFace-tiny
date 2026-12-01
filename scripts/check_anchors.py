@@ -97,17 +97,20 @@ def check_coverage(targets, cfg, height, width, train_aug, iou_threshold):
         raise ValueError("No valid faces or positive anchors were found")
     short, best_iou, hits = torch.cat(records).T
     eligible = best_iou >= MIN_GT_IOU
+    unmatched = hits == 0
+    eligible_unmatched = int((eligible & unmatched).sum())
     counts = {}
     for lo, hi in ((0, 8), (8, 16), (16, 32), (32, 64), (64, math.inf)):
         group = (short >= lo) & (short < hi)
         stats = {"gt": int(group.sum()), "iou_ge_0_2": int((group & eligible).sum()),
-                 "matched": int((group & (hits > 0)).sum())}
+                 "matched": int((group & ~unmatched).sum()),
+                 "eligible_unmatched": int((group & eligible & unmatched).sum())}
         label = f"[{lo}, {hi}) px"
         counts[label] = stats
         print(f"Short side {label}: {stats}")
     print(f"Total anchors: {len(priors)}; images: {images}; faces: {len(best_iou)}; ignored anchors: {ignored}")
     print(f"Best GT IoU >= {MIN_GT_IOU:g}: {int(eligible.sum())}; below: {int((~eligible).sum())}; "
-          f"unmatched GT: {int((hits == 0).sum())}")
+          f"unmatched GT: {int(unmatched.sum())}; eligible_unmatched: {eligible_unmatched}")
     print(f"Best GT IoU >= {iou_threshold:g}: {(best_iou >= iou_threshold).float().mean():.2%}")
     for step, min_sizes in zip(cfg["steps"], cfg["min_sizes"]):
         detail = ", ".join(f"{ms}px={positives[ms]}" for ms in min_sizes)
@@ -120,6 +123,8 @@ def check_coverage(targets, cfg, height, width, train_aug, iou_threshold):
     print("[PASS] Anchor coverage and BBox decoding")
     return {
         "images": images, "anchors_per_image": len(priors), "ignored_anchors": ignored,
+        "eligible_gt": int(eligible.sum()), "unmatched_gt": int(unmatched.sum()),
+        "eligible_unmatched": eligible_unmatched,
         "positives_by_anchor_size": dict(positives), "counts_by_short_side": counts,
         "gt_columns": ["short_side_px", "best_iou", "positive_anchors"],
         "per_gt": [[side, iou, int(n)] for side, iou, n in zip(short.tolist(), best_iou.tolist(), hits.tolist())],

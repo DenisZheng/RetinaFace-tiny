@@ -4,8 +4,8 @@ B2 在独立分支 `exp/retinaface-mv2-035-b2`。原实验 B 代码基线 `315e2
 
 ## 这次改变了什么
 
-- 保留 MV2-0.35、FPN/SSH 32 通道、检测头、五点、`320×320` 输入及原 Anchor。关闭短边 8 px 标注过滤，保留原裁剪尺度，另加 `1.1/1.3/1.5` 超界裁剪和 BGR 均值补边。
-- 正常 IoU 门槛仍为 `0.35`；仅最大 IoU `≥0.2` 的 GT 可以强制匹配。竞争同一个 Anchor 时，IoU 高者优先，落选者尝试其他达 `0.2` 的 Anchor。对无正样本 GT，覆盖其面积至少 50% 的非正 Anchor 标为 Ignore。没有五点标注的脸仍可参加检测训练。
+- 保留 MV2-0.35、FPN/SSH 32 通道、检测头、五点、`320×320` 输入及原 Anchor。关闭短边 8 px 标注过滤，保留原裁剪尺度，另加 `1.1/1.3/1.5` 超界裁剪；颜色增强只处理真实像素，之后补 BGR 均值，框和五点仍使用同一裁剪坐标。
+- 正常 IoU 门槛仍为 `0.35`；强制匹配只用 IoU `≥0.2` 的边。优先保留高 IoU 的贪心匹配，有遗漏才沿增广路径换位，在该阈值下最大化获配 GT 数量，不以最大化 IoU 总和为目标。对无正样本 GT，覆盖其面积至少 50% 的非正 Anchor 标为 Ignore。没有五点标注的脸仍可参加检测训练。
 - Ignore 不参加分类、框回归、五点回归或负样本挖掘。难负样本上限仍为 `7:1`。SSH 只执行一次共享卷积和 BatchNorm，权重结构不变。
 - B2 默认随机初始化、250 轮、Batch 32，SGD + Nesterov（momentum `0.9`），仅 BN 参数和 Bias 不衰减。学习率逐 Batch 从 `1e-4` 经 5 轮 warmup 升至 `1e-2`，再线性降至 `1e-4`；CUDA 才开 AMP，先反缩放再将梯度范数裁到 10。用 EMA（decay `0.9999`、tau `2000`）验证和保存推理权重，完整 checkpoint 另含在线模型、优化器、调度器、EMA、GradScaler 和随机状态。旧 B checkpoint 不用于续训 B2。
 - 内部选模使用居中等比补边、BGR 均值填充及同步变换后的框坐标计算 AP50。官方 WIDER 分档评估则用原图坐标、同一套 NMS 和评估器，不与内部 AP50 混用。训练尺寸评估没有改变 `128×96` 部署预处理。
@@ -28,18 +28,18 @@ python scripts/check_anchors.py --mode deploy_128x96 --data-path "$VAL" \
   --max-images 1000 --report "$OUT/anchors128x96.json"
 ```
 
-固定抽样和同一增强图回放必须重新测得 `baseline errors=473`、`B2 errors on those anchors=0`，且覆盖无正样本小脸的 Ignore Anchor 不产生背景梯度。回放固定旧裁剪以隔离监督改动；另用真实 B2 增强统计五个短边区间、三层正样本、GT 最大 IoU、没分配到正样本的 GT，并核对 `<8px` 标注确实保留。部署尺寸应仍为 504 个 Anchor。保存两份 JSON 和回放日志。单测还检查三种 GT 排列、Ignore 梯度、超界裁剪、SSH、补边坐标、续训，以及两档 ONNX 结构、输出和解码一致性。
+固定抽样和同一增强图回放必须重新测得 `baseline errors=473`、`B2 errors on those anchors=0`，且覆盖无正样本小脸的 Ignore Anchor 不产生背景梯度。回放固定旧裁剪以隔离监督改动；另用真实 B2 增强统计五个短边区间、三层正样本、GT 最大 IoU、没分配到正样本的 GT，并单独报告 `eligible_unmatched`（最大 IoU 达 `0.2` 但没有正样本）。用该指标区分门槛不足和竞争失败；若非零，先核对是否确实没有可行的唯一分配。另核对 `<8px` 标注确实保留。部署尺寸应仍为 504 个 Anchor。保存两份 JSON 和回放日志。单测还检查三种 GT 排列、Ignore 梯度、超界裁剪、SSH、补边坐标、续训，以及两档 ONNX 结构、输出和解码一致性。
 
 ### 2. 统一协议复评两份旧权重
 
 ```bash
 python evaluate_widerface.py --network mobilenet_v2_0.35 --weights "$BASE_PTH" \
-  --wider-txt --fixed-size 320 --dataset-folder "$VAL/images" --save-folder "$OUT/retinaface-old"
+  --wider-txt --fixed-size 320 --no-upscale --dataset-folder "$VAL/images" --save-folder "$OUT/retinaface-old"
 python evaluate_widerface.py --scrfd-source "$SCRFD_SRC" --weights "$SCRFD_PT" \
-  --wider-txt --fixed-size 320 --dataset-folder "$VAL/images" --save-folder "$OUT/scrfd-old"
+  --wider-txt --fixed-size 320 --no-upscale --dataset-folder "$VAL/images" --save-folder "$OUT/scrfd-old"
 ```
 
-两次都应输出 3,226 个 TXT。共同规则是 `320×320` 居中补边、置信度 `>0.02`、NMS `0.4`、同一套坐标反算和浮点 `xywh` 导出；颜色顺序、减均值和填充值保持各自训练约定。这个协议不是旧 SCRFD 的 NMS `0.45` 协议，不直接套历史 AP。用同一个已安装的官方 WIDER 评估器和 `.mat` 目录分别算 Easy/Medium/Hard，保留两组日志。SCRFD 历史 `.pt` 含整个序列化模型，只能加载来源和哈希已核对的文件。RetinaFace 的变尺寸评估另用 `--wider-txt --target-size 1600 --max-size 2150`，不与固定 320 的比较混用。
+两次都应输出 3,226 个 TXT。共同规则是 `320×320` 居中补边、不放大小图、置信度 `>0.02`、NMS `0.4`、同一套坐标反算和浮点 `xywh` 导出；颜色顺序、减均值和填充值保持各自训练约定。保留放大能力作为固定尺寸模式默认值；实际比较时两个模型必须同开或同关 `--no-upscale`。导出日志给出实际放大张数 `upscaled` 与不禁用时会放大的张数 `would_upscale`。这是新的统一协议基准，不同于旧 SCRFD 的 NMS `0.45`，不直接套历史 AP。用同一个已安装的官方 WIDER 评估器和 `.mat` 目录分别算 Easy/Medium/Hard，保留两组日志。SCRFD 历史 `.pt` 含整个序列化模型，只能加载来源和哈希已核对的文件。RetinaFace 的变尺寸评估另用 `--wider-txt --target-size 1600 --max-size 2150`，不与固定 320 的比较混用。
 
 ### 3. Batch 32 CUDA 冒烟，只跑第一轮
 

@@ -11,10 +11,10 @@ CROP_SCALES = (0.3, 0.45, 0.6, 0.8, 1.0)
 
 
 def _crop(
-    image, boxes, labels, landmarks, image_size, min_face_size=0, *, crop_scales=CROP_SCALES, bgr_mean=BGR_MEAN,
+    image, boxes, labels, landmarks, image_size, min_face_size=0, *, crop_scales=CROP_SCALES,
 ):
+    """返回真实像素及待补边宽度（上、下、左、右）；坐标已计入补边。"""
     height, width, _ = image.shape
-    pad_image_flag = True
 
     for _ in range(250):
         scale = random.choice(crop_scales)
@@ -42,14 +42,6 @@ def _crop(
         if boxes_t.shape[0] == 0:
             continue
 
-        x1, y1 = max(l, 0), max(t, 0)
-        x2, y2 = min(l + w, width), min(t + h, height)
-        image_t = image[y1:y2, x1:x2]
-        if image_t.shape[:2] != (h, w):
-            canvas = np.full((h, w, 3), bgr_mean, dtype=image.dtype)
-            canvas[y1 - t:y2 - t, x1 - l:x2 - l] = image_t
-            image_t = canvas
-
         boxes_t[:, :2] = np.maximum(boxes_t[:, :2], roi[:2])
         boxes_t[:, :2] -= roi[:2]
         boxes_t[:, 2:] = np.minimum(boxes_t[:, 2:], roi[2:])
@@ -76,10 +68,12 @@ def _crop(
         if boxes_t.shape[0] == 0:
             continue
 
-        pad_image_flag = False
-
-        return image_t, boxes_t, labels_t, landmarks_t, pad_image_flag
-    return image, boxes, labels, landmarks, pad_image_flag
+        x1, y1 = max(l, 0), max(t, 0)
+        x2, y2 = min(l + w, width), min(t + h, height)
+        padding = (y1 - t, t + h - y2, x1 - l, l + w - x2)
+        return image[y1:y2, x1:x2], boxes_t, labels_t, landmarks_t, padding if any(padding) else None
+    side = max(width, height)
+    return image, boxes, labels, landmarks, (0, side - height, 0, side - width)
 
 
 def distort_image(image):
@@ -189,36 +183,18 @@ def horizontal_flip(image, boxes, landmarks, p=0.5):
     return image, boxes, landmarks
 
 
-def pad_image_to_square(image, bgr_mean, pad_image):
-    if not pad_image:
-        return image
-
-    # Get the dimensions of the original image
-    height, width, _ = image.shape
-
-    # Determine the length of the longest side
-    longest_side = max(width, height)
-
-    # Create an empty square image with the RGB mean value
-    padded_image = np.empty((longest_side, longest_side, 3), dtype=image.dtype)
-    padded_image[:, :] = bgr_mean
-
-    # Place the original image in the top-left corner of the padded image
-    padded_image[0:height, 0:width] = image
-
-    return padded_image
-
-
 def preprocess_bgr(image, height, width, bgr_mean=BGR_MEAN, interpolation=cv2.INTER_LINEAR):
     image = cv2.resize(image, (width, height), interpolation=interpolation).astype(np.float32)
     image -= bgr_mean
     return np.ascontiguousarray(image.transpose(2, 0, 1))
 
 
-def letterbox_bgr(image, height, width, bgr_mean=BGR_MEAN):
+def letterbox_bgr(image, height, width, bgr_mean=BGR_MEAN, *, allow_upscale=True):
     """等比缩放、居中补边；返回取整后像素真正使用的 XY 比例与偏移。"""
     src_h, src_w = image.shape[:2]
     scale = min(width / src_w, height / src_h)
+    if not allow_upscale:
+        scale = min(1.0, scale)
     new_w, new_h = max(1, round(src_w * scale)), max(1, round(src_h * scale))
     left, top = (width - new_w) // 2, (height - new_h) // 2
     pixels = np.zeros((3, height, width), dtype=np.float32)
@@ -266,16 +242,14 @@ class Augmentation:
         labels = targets[:, -1].copy()
         landmarks = targets[:, 4:-1].copy()
 
-        image, boxes, labels, landmarks, requires_padding = _crop(
-            image, boxes, labels, landmarks, self.image_size, self.min_face_size,
-            crop_scales=self.crop_scales, bgr_mean=self.bgr_mean,
+        image, boxes, labels, landmarks, padding = _crop(
+            image, boxes, labels, landmarks, self.image_size, self.min_face_size, crop_scales=self.crop_scales,
         )
 
-        # Apply image distortions
+        # 只扰动真实像素，之后再按原来的坐标和边宽填充均值。
         image = distort_image(image)
-
-        # Pad the image to a square
-        image = pad_image_to_square(image, self.bgr_mean, requires_padding)
+        if padding and any(padding):
+            image = cv2.copyMakeBorder(image, *padding, cv2.BORDER_CONSTANT, value=self.bgr_mean)
 
         # Apply horizontal flip
         image, boxes, landmarks = horizontal_flip(image, boxes, landmarks)

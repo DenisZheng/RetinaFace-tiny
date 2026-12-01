@@ -111,7 +111,7 @@ def replay(source, train_data, weights, device):
     model.load_state_dict(torch.load(weights, map_location='cpu', weights_only=True))
     logits = []
     model.class_head.register_forward_hook(lambda model, args, out: logits.append(out.detach().cpu()))
-    old_errors = new_errors = skipped_regions = removed_count = 0
+    old_errors = new_errors = skipped_regions = removed_count = ignore_background_gradients = 0
     for start in range(0, SAMPLE_SIZE, BATCH_SIZE):
         images, old_targets, targets, was_dropped, must_ignore = [], [], [], [], []
         for index in indices[start:start + BATCH_SIZE]:
@@ -132,7 +132,7 @@ def replay(source, train_data, weights, device):
                 raise ValueError('An anchor covering an unmatched small face is not ignored')
             skipped_regions += int(protected.sum())
             removed_count += int(dropped.sum())
-            must_ignore.append(protected)
+            must_ignore.append(conf < 0)
             images.append(pixels)
             old_targets.append(old)
             targets.append(full)
@@ -144,13 +144,13 @@ def replay(source, train_data, weights, device):
         b2_background = _background_gradient(b2, pred, targets)
         old_errors += int(conflicts.sum())
         new_errors += int((b2_background & conflicts).sum())
-        if (b2_background & torch.stack(must_ignore)).any():
-            raise ValueError('Ignore anchor received a background classification gradient')
+        ignore_background_gradients += int((b2_background & torch.stack(must_ignore)).sum())
 
     print(f'Paired replay: {SAMPLE_SIZE} images; restored GT={removed_count}; protected anchors={skipped_regions}; '
-          f'baseline errors={old_errors}; B2 errors on those anchors={new_errors}')
-    if old_errors != 473 or new_errors or not skipped_regions:
-        raise ValueError('Expected baseline 473, B2 zero and nonzero Ignore coverage; do not start training')
+          f'baseline errors={old_errors}; B2 errors on those anchors={new_errors}; '
+          f'Ignore background gradients={ignore_background_gradients}')
+    if old_errors != 473 or new_errors or not skipped_regions or ignore_background_gradients:
+        raise ValueError('Expected baseline 473, no B2 or Ignore background errors and nonzero Ignore coverage')
     print('[PASS] Small-face replay on identical augmented pixels')
 
 

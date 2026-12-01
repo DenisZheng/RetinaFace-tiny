@@ -25,6 +25,7 @@ def parse_arguments(argv=None):
     parser.add_argument('--wider-txt', action='store_true', help='Export official WIDER predictions, not internal AP50.')
     parser.add_argument('--origin-size', action='store_true', help='Export at the original image size.')
     parser.add_argument('--fixed-size', type=int, help='Export with fixed square letterbox (e.g. 320).')
+    parser.add_argument('--no-upscale', action='store_true', help='Do not enlarge small images in fixed-size export.')
     parser.add_argument('--target-size', type=int, help='Short side for variable-size export (default: 1600).')
     parser.add_argument('--max-size', type=int, help='Long-side limit for variable-size export (default: 2150).')
     parser.add_argument('--conf-threshold', type=float, default=0.02)
@@ -38,6 +39,8 @@ def parse_arguments(argv=None):
         parser.error('--val-data cannot be combined with official prediction export')
     if args.fixed_size is not None and (not args.wider_txt or args.origin_size or args.fixed_size <= 0):
         parser.error('--fixed-size must be positive and used with --wider-txt, without --origin-size')
+    if args.no_upscale and args.fixed_size is None:
+        parser.error('--no-upscale requires --fixed-size')
     if args.scrfd_source and (not args.fixed_size or args.fixed_size % 32):
         parser.error('--scrfd-source requires --fixed-size divisible by 32')
     if args.target_size is not None or args.max_size is not None:
@@ -56,7 +59,9 @@ def _view_for_export(raw, args):
     if args.fixed_size:
         # 两种模型共用像素几何；只保留各自训练时的颜色、均值及填充值。
         mean = (0, 0, 0) if args.scrfd_source else BGR_MEAN
-        pixels, scale, pad = letterbox_bgr(raw, args.fixed_size, args.fixed_size, mean)
+        pixels, scale, pad = letterbox_bgr(
+            raw, args.fixed_size, args.fixed_size, mean, allow_upscale=not args.no_upscale,
+        )
         return (np.ascontiguousarray(pixels[::-1]) if args.scrfd_source else pixels), scale, pad
     h, w = raw.shape[:2]
     factor = 1 if args.origin_size else min(args.target_size / min(h, w), args.max_size / max(h, w))
@@ -84,11 +89,15 @@ def export_predictions(args, predict, device):
     names = _image_names(args.dataset_folder)
     if args.save_folder.exists() and any(args.save_folder.iterdir()):
         raise FileExistsError(f'Use an empty output folder: {args.save_folder}')
+    upscaled = would_upscale = 0
     for idx, name in enumerate(names, start=1):
         raw = cv2.imread(str(args.dataset_folder / name), cv2.IMREAD_COLOR)
         if raw is None:
             raise ValueError(f'Cannot read validation image: {name}')
         pixels, scale, pad = _view_for_export(raw, args)
+        if args.fixed_size:
+            upscaled += int(max(scale) > 1)
+            would_upscale += int(max(raw.shape[:2]) < args.fixed_size)
         boxes, scores = predict(torch.from_numpy(pixels).unsqueeze(0).to(device))
         if not torch.isfinite(boxes).all() or not torch.isfinite(scores).all():
             raise ValueError(f'Non-finite prediction for {name}')
@@ -109,6 +118,9 @@ def export_predictions(args, predict, device):
                 file.write(f'{x1:.4f} {y1:.4f} {x2 - x1:.4f} {y2 - y1:.4f} {score:.6f}\n')
         if idx % 200 == 0:
             print(f'Exported {idx}/{len(names)} images')
+    if args.fixed_size:
+        print(f'WIDER letterbox: size={args.fixed_size} no_upscale={args.no_upscale} '
+              f'images={len(names)} upscaled={upscaled} would_upscale={would_upscale}')
     print(f'WIDER predictions: {len(names)} images -> {args.save_folder}')
 
 

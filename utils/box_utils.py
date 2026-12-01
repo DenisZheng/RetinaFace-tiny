@@ -1,5 +1,7 @@
-import numpy as np
+from collections import deque
 from typing import NamedTuple, Tuple
+
+import numpy as np
 
 import torch
 from torch import nn, Tensor
@@ -98,9 +100,34 @@ class PriorMatch(NamedTuple):
     landmark_mask: Tensor
 
 
+def _augment_matching(root, candidates, owners, assigned):
+    """沿交替路径找空 Anchor；找到后向后换位，已匹配的人脸不会丢失。"""
+    queue = deque([root])
+    visited = {root}
+    requested_by = {}
+    while queue:
+        gt = queue.popleft()
+        for anchor in candidates[gt]:
+            if anchor in requested_by:
+                continue
+            requested_by[anchor] = gt
+            owner = owners[anchor]
+            if owner < 0:
+                while anchor >= 0:
+                    gt = requested_by[anchor]
+                    owners[anchor] = gt
+                    anchor, assigned[gt] = assigned[gt], anchor
+                return
+            if owner not in visited:
+                visited.add(owner)
+                queue.append(owner)
+
+
 def _force_unique_priors(overlaps, eligible):
+    """保留高 IoU 的贪心起点，用增广路径最大化已匹配 GT 数量。"""
     forced = torch.full((overlaps.size(1),), -1, dtype=torch.long, device=overlaps.device)
     pending = eligible.nonzero(as_tuple=True)[0]
+    expected, matched = len(pending), 0
     while len(pending):
         strength, proposal = overlaps[pending].masked_fill(forced >= 0, -1).max(dim=1)
         acceptable = strength >= MIN_GT_IOU
@@ -116,10 +143,28 @@ def _force_unique_priors(overlaps, eligible):
         first[1:] = ordered[1:] != ordered[:-1]
         winners = ranked[first]
         forced[proposal[winners]] = pending[winners]
+        matched += len(winners)
         retry = torch.ones_like(pending, dtype=torch.bool)
         retry[winners] = False
         pending = pending[retry]
-    return forced
+    if matched == expected:
+        return forced
+
+    # 只有贪心遗漏有效 GT 才搬运稀疏边；按 IoU、Anchor 序号及固定 GT 顺序决策。
+    gt_rows, anchors = ((overlaps >= MIN_GT_IOU) & eligible[:, None]).nonzero(as_tuple=True)
+    ranked = [[] for _ in range(overlaps.size(0))]
+    for gt, anchor, quality in zip(gt_rows.tolist(), anchors.tolist(), overlaps[gt_rows, anchors].tolist()):
+        ranked[gt].append((-quality, anchor))
+    candidates = [[anchor for _, anchor in sorted(edges)] for edges in ranked]
+    owners = forced.tolist()
+    assigned = [-1] * len(candidates)
+    for anchor, gt in enumerate(owners):
+        if gt >= 0:
+            assigned[gt] = anchor
+    for gt, choices in enumerate(candidates):
+        if choices and assigned[gt] < 0:
+            _augment_matching(gt, candidates, owners, assigned)
+    return forced.new_tensor(owners)
 
 
 @torch.no_grad()
