@@ -7,26 +7,23 @@ from utils.box_utils import matrix_iof
 
 
 BGR_MEAN = (104, 117, 123)
+CROP_SCALES = (0.3, 0.45, 0.6, 0.8, 1.0)
 
 
-def _crop(image, boxes, labels, landmarks, image_size, min_face_size=0):
+def _crop(
+    image, boxes, labels, landmarks, image_size, min_face_size=0, *, crop_scales=CROP_SCALES, bgr_mean=BGR_MEAN,
+):
     height, width, _ = image.shape
     pad_image_flag = True
 
     for _ in range(250):
-        scale = random.choice([0.3, 0.45, 0.6, 0.8, 1.0])
-        short_side = min(width, height)
-        w = int(scale * short_side)
-        h = w
+        scale = random.choice(crop_scales)
+        w = h = max(1, int(scale * min(width, height)))
 
-        if width == w:
-            l = 0
-        else:
-            l = random.randrange(width - w)
-        if height == h:
-            t = 0
-        else:
-            t = random.randrange(height - h)
+        # 放大的裁剪窗口允许负原点；原有尺度继续使用原来的取样范围。
+        dx, dy = width - w, height - h
+        l = random.randrange(dx, 1) if dx < 0 else (random.randrange(dx) if dx else 0)
+        t = random.randrange(dy, 1) if dy < 0 else (random.randrange(dy) if dy else 0)
         roi = np.array((l, t, l + w, t + h))
 
         value = matrix_iof(boxes, roi[np.newaxis])
@@ -45,7 +42,13 @@ def _crop(image, boxes, labels, landmarks, image_size, min_face_size=0):
         if boxes_t.shape[0] == 0:
             continue
 
-        image_t = image[roi[1]:roi[3], roi[0]:roi[2]]
+        x1, y1 = max(l, 0), max(t, 0)
+        x2, y2 = min(l + w, width), min(t + h, height)
+        image_t = image[y1:y2, x1:x2]
+        if image_t.shape[:2] != (h, w):
+            canvas = np.full((h, w, 3), bgr_mean, dtype=image.dtype)
+            canvas[y1 - t:y2 - t, x1 - l:x2 - l] = image_t
+            image_t = canvas
 
         boxes_t[:, :2] = np.maximum(boxes_t[:, :2], roi[:2])
         boxes_t[:, :2] -= roi[:2]
@@ -212,6 +215,17 @@ def preprocess_bgr(image, height, width, bgr_mean=BGR_MEAN, interpolation=cv2.IN
     return np.ascontiguousarray(image.transpose(2, 0, 1))
 
 
+def letterbox_bgr(image, height, width, bgr_mean=BGR_MEAN):
+    """等比缩放、居中补边；返回取整后像素真正使用的 XY 比例与偏移。"""
+    src_h, src_w = image.shape[:2]
+    scale = min(width / src_w, height / src_h)
+    new_w, new_h = max(1, round(src_w * scale)), max(1, round(src_h * scale))
+    left, top = (width - new_w) // 2, (height - new_h) // 2
+    pixels = np.zeros((3, height, width), dtype=np.float32)
+    pixels[:, top:top + new_h, left:left + new_w] = preprocess_bgr(image, new_h, new_w, bgr_mean)
+    return pixels, (new_w / src_w, new_h / src_h), (left, top)
+
+
 def resize_subtract_mean(image, target_size, bgr_mean):
     # Define interpolation methods
     interpolation_methods = [
@@ -231,10 +245,19 @@ class Augmentation:
 
     def __init__(
         self, image_size: int, bgr_mean: Tuple[int, int, int], *, scale_min_face_size: bool = False,
+        crop_scales=CROP_SCALES,
     ):
         self.image_size = image_size
         self.bgr_mean = bgr_mean
+        self.crop_scales = crop_scales
         self.min_face_size = max(1, round(16 * image_size / 640)) if scale_min_face_size else 0
+
+    @classmethod
+    def from_config(cls, cfg):
+        return cls(
+            cfg["image_size"], BGR_MEAN, scale_min_face_size=cfg.get("scale_min_face_size", False),
+            crop_scales=cfg.get("crop_scales", CROP_SCALES),
+        )
 
     def __call__(self, image, targets):
         assert targets.shape[0] > 0, "This image does not have ground truth."
@@ -245,6 +268,7 @@ class Augmentation:
 
         image, boxes, labels, landmarks, requires_padding = _crop(
             image, boxes, labels, landmarks, self.image_size, self.min_face_size,
+            crop_scales=self.crop_scales, bgr_mean=self.bgr_mean,
         )
 
         # Apply image distortions

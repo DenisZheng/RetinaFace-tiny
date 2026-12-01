@@ -86,7 +86,8 @@ cfg_mnet_v2_035 = {
     'out_channel': 32,
     'fpn_activation_slope': 0.0,
     'ssh_activation_slope': 0.0,
-    'scale_min_face_size': True,
+    'scale_min_face_size': False,
+    'crop_scales': (0.3, 0.45, 0.6, 0.8, 1.0, 1.1, 1.3, 1.5),
 }
 
 cfg_re18 = {

@@ -1,227 +1,167 @@
-import os
-import cv2
-import time
 import argparse
+from importlib import import_module
 from pathlib import Path
+import sys
 
+import cv2
 import numpy as np
-
 import torch
+from torchvision.ops import nms
 
 from layers import PriorBox
 from config import MOBILENET_V2_035, NETWORKS, get_config
 from models import RetinaFace
-from utils.box_utils import decode, decode_landmarks, nms
-from utils.transform import BGR_MEAN
+from utils.box_utils import decode
+from utils.dataset import WiderFaceDetection
+from utils.transform import BGR_MEAN, letterbox_bgr, preprocess_bgr
 from utils.validation import evaluate_ap50, validation_loader
 
 
-
-def parse_arguments():
+def parse_arguments(argv=None):
     parser = argparse.ArgumentParser(description='RetinaFace Model WiderFace Dataset Evaluation Script')
-
-    # Model settings
-    parser.add_argument(
-        '-w', '--weights',
-        type=str,
-        default='./weights/mobilenetv1_final.pth',
-        help='Path to the trained state_dict file'
-    )
-    parser.add_argument(
-        '--network',
-        type=str,
-        default='mobilenetv1',
-        choices=NETWORKS,
-        help='Backbone network architecture'
-    )
-
-    # Evaluation settings
-    parser.add_argument(
-        '--origin-size',
-        action='store_true',
-        help='Evaluate using the original image size'
-    )
-    parser.add_argument(
-        '--conf-threshold',
-        type=float,
-        default=0.02,
-        help='Confidence threshold for detection'
-    )
-    parser.add_argument(
-        '--nms-threshold',
-        type=float,
-        default=0.4,
-        help='Non-Maximum Suppression (NMS) threshold'
-    )
-
-    # File paths
-    parser.add_argument(
-        '--save-folder',
-        type=str,
-        default='./widerface_evaluation/widerface_txt/',
-        help='Directory to save the result text files'
-    )
-    parser.add_argument(
-        '--dataset-folder',
-        type=str,
-        default='./data/widerface/val/images/',
-        help='Path to the dataset folder'
-    )
-
-    parser.add_argument(
-        '--val-data',
-        help='Compute fixed training-size AP50 on this labeled directory (experiment B defaults to val).'
-    )
-    parser.add_argument(
-        '--wider-txt',
-        action='store_true',
-        help='Write predictions for the official WIDER FACE Easy/Medium/Hard evaluator.'
-    )
-    params = parser.parse_args()
-    if params.val_data is not None and (params.origin_size or params.wider_txt):
-        parser.error('--val-data cannot be combined with --origin-size or --wider-txt')
-    return params
+    parser.add_argument('-w', '--weights', default='./weights/mobilenetv1_final.pth')
+    parser.add_argument('--network', default='mobilenetv1', choices=NETWORKS)
+    parser.add_argument('--val-data', help='Labeled split for the internal training-size AP50.')
+    parser.add_argument('--wider-txt', action='store_true', help='Export official WIDER predictions, not internal AP50.')
+    parser.add_argument('--origin-size', action='store_true', help='Export at the original image size.')
+    parser.add_argument('--fixed-size', type=int, help='Export with fixed square letterbox (e.g. 320).')
+    parser.add_argument('--target-size', type=int, help='Short side for variable-size export (default: 1600).')
+    parser.add_argument('--max-size', type=int, help='Long-side limit for variable-size export (default: 2150).')
+    parser.add_argument('--conf-threshold', type=float, default=0.02)
+    parser.add_argument('--nms-threshold', type=float, default=0.4)
+    parser.add_argument('--save-folder', type=Path, default=Path('./widerface_evaluation/widerface_txt'))
+    parser.add_argument('--dataset-folder', type=Path, default=Path('./data/widerface/val/images'))
+    parser.add_argument('--scrfd-source', type=Path,
+                        help='SCRFD-tiny checkout for comparison with a trusted .pt checkpoint (fixed-size only).')
+    args = parser.parse_args(argv)
+    if args.val_data is not None and (args.origin_size or args.wider_txt):
+        parser.error('--val-data cannot be combined with official prediction export')
+    if args.fixed_size is not None and (not args.wider_txt or args.origin_size or args.fixed_size <= 0):
+        parser.error('--fixed-size must be positive and used with --wider-txt, without --origin-size')
+    if args.scrfd_source and (not args.fixed_size or args.fixed_size % 32):
+        parser.error('--scrfd-source requires --fixed-size divisible by 32')
+    if args.target_size is not None or args.max_size is not None:
+        if not args.wider_txt or args.fixed_size is not None or args.origin_size:
+            parser.error('--target-size and --max-size apply only to variable-size --wider-txt')
+        if any(size is not None and size <= 0 for size in (args.target_size, args.max_size)):
+            parser.error('Resize sizes must be positive')
+    args.target_size = args.target_size or 1600
+    args.max_size = args.max_size or 2150
+    if not 0 <= args.conf_threshold <= 1 or not 0 <= args.nms_threshold <= 1:
+        parser.error('Confidence and NMS thresholds must be in [0, 1]')
+    return args
 
 
-@torch.no_grad()
-def inference(model, image):
-    model.eval()
-    loc, conf, landmarks = model(image)
+def _view_for_export(raw, args):
+    if args.fixed_size:
+        # 两种模型共用像素几何；只保留各自训练时的颜色、均值及填充值。
+        mean = (0, 0, 0) if args.scrfd_source else BGR_MEAN
+        pixels, scale, pad = letterbox_bgr(raw, args.fixed_size, args.fixed_size, mean)
+        return (np.ascontiguousarray(pixels[::-1]) if args.scrfd_source else pixels), scale, pad
+    h, w = raw.shape[:2]
+    factor = 1 if args.origin_size else min(args.target_size / min(h, w), args.max_size / max(h, w))
+    dest_h, dest_w = max(1, round(h * factor)), max(1, round(w * factor))
+    return preprocess_bgr(raw, dest_h, dest_w), (dest_w / w, dest_h / h), (0, 0)
 
-    loc = loc.squeeze(0)
-    conf = conf.squeeze(0)
-    landmarks = landmarks.squeeze(0)
 
-    return loc, conf, landmarks
+def _image_names(root):
+    split = root.parent
+    if (split / 'label.txt').is_file():
+        dataset = WiderFaceDetection(split, allow_bbox_only=True)
+        names = [path.relative_to(split / 'images') for path in dataset.image_paths]
+    else:
+        names = [Path(name) for name in (split / 'wider_val.txt').read_text(encoding='utf-8-sig').split()]
+    if not names or len(set(names)) != len(names) or any(
+        len(name.parts) != 2 or name.is_absolute() or '..' in name.parts for name in names
+    ):
+        raise ValueError('Expected unique WIDER event/image filenames')
+    return names
 
 
-def resize_image(image, target_size=1600, max_size=2150):
-    """Resize the image while maintaining the aspect ratio."""
-    im_shape = image.shape
-    im_size_min = np.min(im_shape[0:2])
-    im_size_max = np.max(im_shape[0:2])
+@torch.inference_mode()
+def export_predictions(args, predict, device):
+    """用同一个原图坐标转换、NMS、排序及浮点 txt 格式导出任意单类检测器的结果。"""
+    names = _image_names(args.dataset_folder)
+    if args.save_folder.exists() and any(args.save_folder.iterdir()):
+        raise FileExistsError(f'Use an empty output folder: {args.save_folder}')
+    for idx, name in enumerate(names, start=1):
+        raw = cv2.imread(str(args.dataset_folder / name), cv2.IMREAD_COLOR)
+        if raw is None:
+            raise ValueError(f'Cannot read validation image: {name}')
+        pixels, scale, pad = _view_for_export(raw, args)
+        boxes, scores = predict(torch.from_numpy(pixels).unsqueeze(0).to(device))
+        if not torch.isfinite(boxes).all() or not torch.isfinite(scores).all():
+            raise ValueError(f'Non-finite prediction for {name}')
+        above = scores > args.conf_threshold
+        boxes = (boxes[above] - boxes.new_tensor(pad * 2)) / boxes.new_tensor(scale * 2)
+        scores = scores[above]
+        h, w = raw.shape[:2]
+        boxes[:, 0::2].clamp_(0, w - 1)
+        boxes[:, 1::2].clamp_(0, h - 1)
+        valid = (boxes[:, 2:] > boxes[:, :2]).all(dim=1)
+        boxes, scores = boxes[valid], scores[valid]
+        keep = nms(boxes, scores, args.nms_threshold)
+        dest = args.save_folder / name.with_suffix('.txt')
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        with dest.open('x', encoding='utf-8', newline='\n') as file:
+            file.write(f'{name.as_posix()}\n{len(keep)}\n')
+            for (x1, y1, x2, y2), score in zip(boxes[keep].tolist(), scores[keep].tolist()):
+                file.write(f'{x1:.4f} {y1:.4f} {x2 - x1:.4f} {y2 - y1:.4f} {score:.6f}\n')
+        if idx % 200 == 0:
+            print(f'Exported {idx}/{len(names)} images')
+    print(f'WIDER predictions: {len(names)} images -> {args.save_folder}')
 
-    resize = float(target_size) / float(im_size_min)
-    if np.round(resize * im_size_max) > max_size:
-        resize = float(max_size) / float(im_size_max)
 
-    return resize
+def _scrfd_predictor(source, weights, device):
+    source = source.resolve()
+    sys.path.append(str(source))
+    util = import_module('utils.util')
+    if Path(util.__file__).resolve() != source / 'utils' / 'util.py':
+        raise ImportError(f'Cannot resolve SCRFD-tiny code from {source}')
+    # 历史 SCRFD checkpoint 序列化了整个模型；只对已核对来源的本地权重启用反序列化。
+    model = torch.load(weights, map_location='cpu', weights_only=False)['model'].float().to(device).eval()
+    generator = model.head.anchor_generator
+
+    def predict(pixels):
+        cls, loc, _ = model(pixels)
+        anchors = generator.make_anchors([head.shape[-2:] for head in cls], device=device)
+        boxes, scores = [], []
+        for c, l, a, stride in zip(cls, loc, anchors, generator.strides):
+            centers = (a[:, :2] + a[:, 2:]) / 2
+            boxes.append(util.distance2box(centers, l[0].permute(1, 2, 0).reshape(-1, 4) * stride[0]))
+            scores.append(c[0].permute(1, 2, 0).reshape(-1).sigmoid())
+        return torch.cat(boxes), torch.cat(scores)
+
+    return predict
 
 
 def main(params):
-    # load configuration and device setup
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    if params.scrfd_source:
+        export_predictions(params, _scrfd_predictor(params.scrfd_source, params.weights, device), device)
+        return
+
     cfg = get_config(params.network)
-    if cfg is None:
-        raise KeyError(f"Config file for {params.network} not found!")
-
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    # 权重文件包含整个模型，评估不需要另外下载预训练 Backbone。
-    model = RetinaFace(cfg={**cfg, 'pretrain': False})
-    model.to(device)
-
-    # loading state_dict
-    state_dict = torch.load(params.weights, map_location=device, weights_only=True)
-    model.load_state_dict(state_dict)
-    print("Model loaded successfully!")
-
-    model.eval()
+    model = RetinaFace({**cfg, 'pretrain': False}).to(device).eval()
+    model.load_state_dict(torch.load(params.weights, map_location='cpu', weights_only=True))
     val_data = params.val_data
     if params.network == MOBILENET_V2_035 and not (params.wider_txt or params.origin_size):
-        val_data = val_data or Path(params.dataset_folder).parent
+        val_data = val_data or params.dataset_folder.parent
     if val_data is not None:
         loader = validation_loader(val_data, cfg['image_size'], cfg['batch_size'], num_workers=0)
         ap50 = evaluate_ap50(model, loader, cfg, device, params.conf_threshold, params.nms_threshold)
-        print(f"Independent validation AP50 ({cfg['image_size']}x{cfg['image_size']}): {ap50:.4%}")
+        size = cfg['image_size']
+        print(f'Internal validation AP50 (letterbox {size}x{size}): {ap50:.4%}')
         return
 
-    # testing dataset
-    testset_folder = params.dataset_folder
-    testset_list = params.dataset_folder[:-7] + "wider_val.txt"
+    def predict(pixels):
+        h, w = pixels.shape[-2:]
+        priors = PriorBox(cfg, (h, w)).generate_anchors().to(device)
+        loc, conf, _ = model(pixels)
+        return decode(loc[0], priors, cfg['variance']) * loc.new_tensor([w, h, w, h]), conf[0, :, 1]
 
-    with open(testset_list, 'r') as fr:
-        test_dataset = fr.read().split()
-    num_images = len(test_dataset)
-
-    # testing begin
-    for idx, img_name in enumerate(test_dataset):
-        image_path = testset_folder + img_name
-        img_raw = cv2.imread(image_path, cv2.IMREAD_COLOR)
-        image = np.float32(img_raw)
-
-        # Determine resize factor
-        resize_factor = 1 if params.origin_size else resize_image(image)
-
-        if resize_factor != 1:
-            image = cv2.resize(image, None, None, fx=resize_factor, fy=resize_factor, interpolation=cv2.INTER_LINEAR)
-
-        img_height, img_width, _ = image.shape
-
-        # normalize image
-        image -= BGR_MEAN
-        image = image.transpose(2, 0, 1)  # HWC -> CHW
-        image = torch.from_numpy(image).unsqueeze(0)  # 1CHW
-        image = image.to(device)
-
-        # forward pass
-        st = time.time()
-        loc, conf, landmarks = inference(model, image)  # forward pass
-        forward_pass = time.time() - st
-
-        # generate anchor boxes
-        priorbox = PriorBox(cfg, image_size=(img_height, img_width))
-        priors = priorbox.generate_anchors().to(device)
-
-        # decode boxes and landmarks
-        boxes = decode(loc, priors, cfg['variance'])
-        landmarks = decode_landmarks(landmarks, priors, cfg['variance'])
-
-        # scale adjustments
-        bbox_scale = torch.tensor([img_width, img_height] * 2, device=device)
-        boxes = (boxes * bbox_scale / resize_factor).cpu().numpy()
-
-        landmark_scale = torch.tensor([img_width, img_height] * 5, device=device)
-        landmarks = (landmarks * landmark_scale / resize_factor).cpu().numpy()
-
-        scores = conf.cpu().numpy()[:, 1]
-
-        # filter by confidence threshold
-        inds = scores > params.conf_threshold
-        boxes = boxes[inds]
-        landmarks = landmarks[inds]
-        scores = scores[inds]
-
-        # sort by scores
-        order = scores.argsort()[::-1]
-        boxes, landmarks, scores = boxes[order], landmarks[order], scores[order]
-
-        # apply NMS
-        detections = np.hstack((boxes, scores[:, np.newaxis])).astype(np.float32, copy=False)
-        keep = nms(detections, params.nms_threshold)
-
-        detections = detections[keep]
-        landmarks = landmarks[keep]
-
-        # Save results
-        save_name = params.save_folder + img_name[:-4] + ".txt"
-        dirname = os.path.dirname(save_name)
-        if not os.path.isdir(dirname):
-            os.makedirs(dirname)
-        with open(save_name, "w") as fd:
-            file_name = os.path.basename(save_name)[:-4] + "\n"
-            bboxs_num = str(len(detections)) + "\n"
-            fd.write(file_name)
-            fd.write(bboxs_num)
-            for box in detections:
-                x = int(box[0])
-                y = int(box[1])
-                w = int(box[2]) - int(box[0])
-                h = int(box[3]) - int(box[1])
-                confidence = str(box[4])
-                fd.write(f"{x} {y} {w} {h} {confidence}\n")
-
-        print('im_detect: {:d}/{:d} forward_pass_time: {:.4f}s'.format(idx + 1, num_images, forward_pass))
+    export_predictions(params, predict, device)
 
 
 if __name__ == '__main__':
-    args = parse_arguments()
-    main(args)
+    main(parse_arguments())

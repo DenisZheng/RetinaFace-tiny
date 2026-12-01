@@ -1,0 +1,244 @@
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+import cv2
+import numpy as np
+import torch
+
+from config import MOBILENET_V2_035, get_config
+from evaluate_widerface import export_predictions, parse_arguments as eval_args
+from layers import MultiBoxLoss
+from models.common import SSH
+from scripts.check_small_face_replay import replay_crop
+from train import main as train, parse_args as train_args
+from utils import transform
+from utils.box_utils import decode, match
+from utils.training import build_b2_optimizer
+from utils.transform import Augmentation, BGR_MEAN
+from utils.validation import ValidationResize
+
+
+VARIANCE = (0.1, 0.2)
+
+
+class SupervisionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        torch.set_num_threads(1)
+
+    def setUp(self):
+        self.priors = torch.tensor([[40., 40., 8., 8.], [44., 40., 8., 8.],
+                                    [52., 40., 8., 8.], [64., 40., 8., 8.]])
+        boxes = torch.tensor([[36., 36., 44., 44.], [37., 36., 43., 44.],
+                              [39., 39., 41., 41.], [51., 39., 53., 41.]])
+        points = torch.tensor([[38., 38., 42., 38., 40., 40., 38., 42., 42., 42.],
+                               [-1.] * 10, [40.] * 10, [52.] * 10])
+        self.target = torch.cat((boxes, points, torch.tensor([[1.], [-1.], [1.], [1.]])), dim=1)
+
+    def assert_matches(self, order):
+        target = self.target[order]
+        loc = torch.full((1, 4, 4), float('nan'))
+        conf = torch.full((1, 4), -99, dtype=torch.long)
+        points = torch.full((1, 4, 10), float('nan'))
+        result = match(0.35, target[:, :4], self.priors, VARIANCE, target[:, 14],
+                       target[:, 4:14], loc, conf, points, 0)
+        # 两张有效脸争同一 Anchor。IoU=1 的框赢，另一张用 IoU≈.27 的邻居。
+        # 重叠的小脸不能覆盖正样本；单独的小脸只产生 Ignore。
+        self.assertEqual(conf.tolist(), [[1, 1, -1, 0]])
+        torch.testing.assert_close(decode(loc[0, :2], self.priors[:2], VARIANCE), self.target[:2, :4])
+        self.assertEqual([order[i] for i in result.gt_indices[:2].tolist()], [0, 1])
+        self.assertEqual(result.landmark_mask.tolist(), [True, False, False, False])
+        self.assertEqual(loc[0, 2:].count_nonzero().item(), 0)
+        self.assertEqual(points[0, 1:].count_nonzero().item(), 0)
+
+    def test_original_annotation_order(self):
+        self.assert_matches([0, 1, 2, 3])
+
+    def test_shuffled_annotation_order(self):
+        order = torch.randperm(4, generator=torch.Generator().manual_seed(7)).tolist()
+        self.assert_matches(order)
+
+    def test_reversed_annotation_order(self):
+        self.assert_matches([3, 2, 1, 0])
+
+    def test_ignore_has_no_gradients_and_face_without_landmarks_still_trains(self):
+        loss = MultiBoxLoss(self.priors, 0.35, 7, VARIANCE)
+        loc = torch.ones((1, 4, 4), requires_grad=True)
+        cls = torch.tensor([[[0., 0.], [0., 0.], [0., 12.], [0., 1.]]], requires_grad=True)
+        points = torch.ones((1, 4, 10), requires_grad=True)
+        sum(loss((loc, cls, points), [self.target])).backward()
+        self.assertTrue(torch.all(cls.grad[0, :2, 1] < 0))
+        self.assertGreater(cls.grad[0, 3, 1].item(), 0)
+        for grad in (loc.grad, cls.grad, points.grad):
+            self.assertEqual(grad[0, 2].count_nonzero().item(), 0)
+        self.assertGreater(loc.grad[0, 1].abs().sum().item(), 0)
+        self.assertGreater(points.grad[0, 0].abs().sum().item(), 0)
+        self.assertEqual(points.grad[0, 1].count_nonzero().item(), 0)
+
+    def test_no_positives_does_not_promote_ignore_or_background(self):
+        loss = MultiBoxLoss(self.priors, 0.35, 7, VARIANCE)
+        for target in (self.target[3:], self.target[:0]):
+            with self.subTest(faces=len(target)):
+                predictions = tuple(torch.ones((1, 4, n), requires_grad=True) for n in (4, 2, 10))
+                losses = loss(predictions, [target])
+                self.assertEqual([x.item() for x in losses], [0., 0., 0.])
+                sum(losses).backward()
+                self.assertTrue(all(x.grad.count_nonzero().item() == 0 for x in predictions))
+
+
+class GeometryTests(unittest.TestCase):
+    def test_b2_keeps_six_pixel_face_without_changing_anchors(self):
+        cfg = get_config(MOBILENET_V2_035)
+        aug = Augmentation(320, BGR_MEAN, scale_min_face_size=cfg['scale_min_face_size'])
+        image = np.zeros((320, 320, 3), dtype=np.uint8)
+        target = np.array([[8, 8, 16, 16] + [10., 10.] * 5 + [1.],
+                           [32, 32, 38, 38] + [-1.] * 11], dtype=np.float32)
+
+        def choose(values):
+            return 1. if isinstance(values[0], float) else values[0]
+
+        with patch('utils.transform.random.choice', side_effect=choose), patch('utils.transform.random.random', return_value=0.1):
+            _, normalized = aug(image, target)
+        np.testing.assert_allclose(normalized[:, :4] * 320, target[:, :4], atol=1e-5)
+        self.assertEqual(cfg['min_sizes'], [[8, 16], [32, 64], [128, 256]])
+
+    def test_fixed_crop_replay_restores_only_the_deleted_face(self):
+        image = np.full((320, 320, 3), 60, dtype=np.uint8)
+        target = np.array([[60, 80, 90, 100] + [77, 88] * 5 + [1],
+                           [33, 44, 39, 48] + [35, 46] * 5 + [1]], dtype=np.float32)
+
+        def choose(values):
+            return 1.0 if isinstance(values[0], float) else values[0]
+
+        with patch('utils.transform.random.choice', side_effect=choose), patch('utils.transform.random.random', return_value=0.1):
+            pixels, old, full, dropped = replay_crop(transform, image, target, 0)
+        self.assertEqual(pixels.shape, (3, 320, 320))
+        np.testing.assert_array_equal(dropped, [False, True])
+        torch.testing.assert_close(old, full[:1])
+        torch.testing.assert_close(full[:, :14] * 320, torch.from_numpy(target[:, :14]))
+
+    def test_oversize_square_crop_pads_mean_and_moves_boxes_and_points(self):
+        target = np.array([[5, 5, 15, 15] + [6, 8] * 5 + [1]], dtype=np.float32)
+        image = np.full((20, 20, 3), 60, dtype=np.uint8)
+        for scale, side, offset in ((1.1, 22, 2), (1.3, 26, 6), (1.5, 30, 10)):
+            with self.subTest(scale=scale):
+                aug = Augmentation(side, BGR_MEAN, crop_scales=(scale,))
+                with patch('utils.transform.random.randrange', side_effect=lambda lo, hi: lo), patch('utils.transform.random.random', return_value=0.1):
+                    pixels, transformed = aug(image, target)
+                self.assertEqual(pixels.shape, (3, side, side))
+                np.testing.assert_array_equal(pixels[:, 0, 0], np.zeros(3))
+                np.testing.assert_array_equal(pixels[:, offset, offset], 60 - np.array(BGR_MEAN))
+                expected = np.array([5, 5, 15, 15] + [6, 8] * 5) + offset
+                np.testing.assert_allclose(transformed[0, :14] * side, expected, atol=1e-5)
+
+    def test_letterbox_rounding_keeps_pixels_boxes_and_points_aligned(self):
+        image = np.full((3, 7, 3), 60, dtype=np.uint8)
+        target = np.array([[0., 1., 7., 3.] + [3.5, 2.] * 5 + [1.],
+                           [0., 1., 7., 3.] + [-1.] * 11], dtype=np.float32)
+        pixels, normalized = ValidationResize(8)(image, target)
+        self.assertEqual(pixels.shape, (3, 8, 8))
+        self.assertEqual(np.count_nonzero(pixels[:, :2]), 0)
+        self.assertEqual(np.count_nonzero(pixels[:, 5:]), 0)
+        np.testing.assert_array_equal(pixels[:, 2, 0], 60 - np.array(BGR_MEAN))
+        np.testing.assert_allclose(normalized[0, :14] * 8, [0, 3, 8, 5] + [4, 4] * 5)
+        np.testing.assert_array_equal(normalized[1, 4:], [-1.] * 11)
+
+    def test_ssh_shared_batch_norm_updates_once(self):
+        block = SSH(8, 8).train()
+        self.assertEqual(block(torch.ones(2, 8, 4, 4)).shape, (2, 8, 4, 4))
+        self.assertEqual(block.conv5X5_1[1].num_batches_tracked.item(), 1)
+
+
+class WiderExportTests(unittest.TestCase):
+    def test_fixed_letterbox_writes_original_coordinates_and_shared_nms(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            image = root / 'images' / '0--Event' / 'photo.jpg'
+            image.parent.mkdir(parents=True)
+            self.assertTrue(cv2.imwrite(str(image), np.full((3, 7, 3), 60, dtype=np.uint8)))
+            (root / 'label.txt').write_text('# 0--Event/photo.jpg\n1 1 4 1\n', encoding='utf-8')
+            args = eval_args(['--wider-txt', '--fixed-size', '8', '--dataset-folder', str(root / 'images'),
+                              '--save-folder', str(root / 'predictions')])
+
+            def predict(pixels):
+                self.assertEqual(tuple(pixels.shape), (1, 3, 8, 8))
+                box = [8 / 7, 3., 40 / 7, 4.]
+                return torch.tensor([box, box, [1., 0., 6., 1.]]), torch.tensor([0.8, 0.99, 0.95])
+
+            with redirect_stdout(StringIO()):
+                export_predictions(args, predict, torch.device('cpu'))
+                with self.assertRaises(FileExistsError):
+                    export_predictions(args, predict, torch.device('cpu'))
+            lines = (args.save_folder / '0--Event' / 'photo.txt').read_text().splitlines()
+            self.assertEqual(lines, ['0--Event/photo.jpg', '1', '1.0000 1.0000 4.0000 1.0000 0.990000'])
+
+
+class TrainingRecipeTests(unittest.TestCase):
+    def test_b2_weight_decay_excludes_bn_and_bias_but_includes_depthwise(self):
+        ordinary = torch.nn.Conv2d(2, 2, 1)
+        depthwise = torch.nn.Conv2d(2, 2, 3, groups=2, bias=False)
+        bn = torch.nn.BatchNorm2d(2)
+        opt = build_b2_optimizer(torch.nn.Sequential(ordinary, depthwise, bn), .01, .9, 5e-4)
+        decay = {id(p): group['weight_decay'] for group in opt.param_groups for p in group['params']}
+        for param in (ordinary.weight, depthwise.weight):
+            self.assertEqual(decay[id(param)], 5e-4)
+        for param in (ordinary.bias, bn.bias, bn.weight):
+            self.assertEqual(decay[id(param)], 0)
+        self.assertTrue(all(group['nesterov'] for group in opt.param_groups))
+
+    def test_b2_resume_preserves_lr_ema_bn_and_optimizer_state(self):
+        with TemporaryDirectory() as folder, patch('torch.cuda.is_available', return_value=False):
+            torch.set_num_threads(1)
+            root = Path(folder)
+            for split, count in (('train', 4), ('val', 2)):
+                dest = root / split
+                (dest / 'images').mkdir(parents=True)
+                entries = []
+                rng = np.random.default_rng(8)
+                for i in range(count):
+                    img = rng.integers(0, 256, (70 + i, 103, 3), dtype=np.uint8)
+                    self.assertTrue(cv2.imwrite(str(dest / 'images' / f'{i}.png'), img))
+                    face = '30 20 23 26 ' + ' '.join(['38 30 0'] * 5)
+                    entries.extend((f'# {i}.png', face))
+                (dest / 'label.txt').write_text('\n'.join(entries) + '\n', encoding='utf-8')
+
+            base = ['--network', MOBILENET_V2_035, '--train-data', str(root / 'train'),
+                    '--val-data', str(root / 'val'), '--batch-size', '2', '--num-workers', '0',
+                    '--epochs', '2', '--print-freq', '1', '--warmup-epochs', '1']
+
+            def run(name, *flags):
+                log = StringIO()
+                with redirect_stdout(log):
+                    train(train_args(base + ['--save-dir', str(root / name), *flags]))
+                return log.getvalue()
+
+            def read(name, kind, ext='pth'):
+                return torch.load(root / name / f'{MOBILENET_V2_035}_{kind}.{ext}', weights_only=True)
+
+            whole = run('whole')
+            first = run('resume', '--stop-after-epoch', '1')
+            checkpoint = read('resume', 'checkpoint', 'ckpt')
+            self.assertIn('LR: 0.00010000', first)
+            self.assertIn('LR: 0.01000000', first)
+            self.assertEqual(checkpoint['ema']['updates'], 2)
+            self.assertFalse((root / 'resume' / f'{MOBILENET_V2_035}_final.pth').exists())
+            for key, value in read('resume', 'best').items():
+                torch.testing.assert_close(value, checkpoint['ema']['model'][key], rtol=0, atol=0)
+            resumed = run('resume', '--resume')
+            self.assertIn('LR: 0.00505000', resumed)
+            self.assertEqual(whole.count('LR: 0.00010000'), 2)
+            self.assertEqual(resumed.count('LR: 0.00010000'), 1)
+            original = read('whole', 'checkpoint', 'ckpt')
+            continuation = read('resume', 'checkpoint', 'ckpt')
+            torch.testing.assert_close(original['model'], continuation['model'], rtol=0, atol=0)
+            torch.testing.assert_close(original['ema'], continuation['ema'], rtol=0, atol=0)
+            torch.testing.assert_close(original['optimizer'], continuation['optimizer'], rtol=0, atol=0)
+            torch.testing.assert_close(read('whole', 'final'), continuation['ema']['model'], rtol=0, atol=0)
+
+
+if __name__ == '__main__':
+    unittest.main()

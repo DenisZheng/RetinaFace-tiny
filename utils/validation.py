@@ -6,7 +6,7 @@ from torchvision.ops import box_iou, nms
 from layers import PriorBox
 from utils.box_utils import decode
 from utils.dataset import WiderFaceDetection
-from utils.transform import preprocess_bgr
+from utils.transform import letterbox_bgr
 
 
 class ValidationResize:
@@ -14,10 +14,13 @@ class ValidationResize:
         self.size = size
 
     def __call__(self, image, target):
-        height, width = image.shape[:2]
-        target[:, 0:14:2] /= width
-        target[:, 1:14:2] /= height
-        return preprocess_bgr(image, self.size, self.size), target
+        pixels, scale, pad = letterbox_bgr(image, self.size, self.size)
+        target = target.copy()
+        target[:, :4] = (target[:, :4] * np.tile(scale, 2) + np.tile(pad, 2)) / self.size
+        points = target[:, 4:14].reshape(-1, 5, 2)
+        valid = (target[:, 14] > 0)[:, None] & (points >= 0).all(axis=2)
+        points[valid] = (points[valid] * scale + pad) / self.size
+        return pixels, target
 
 
 def validation_loader(root, size, batch_size, num_workers, pin_memory=False):

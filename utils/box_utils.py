@@ -1,5 +1,5 @@
 import numpy as np
-from typing import Tuple
+from typing import NamedTuple, Tuple
 
 import torch
 from torch import nn, Tensor
@@ -87,6 +87,42 @@ def matrix_iof(a, b):
     return area_i / np.maximum(area_a[:, np.newaxis], 1)
 
 
+MIN_GT_IOU = 0.2
+IGNORE_GT_COVERAGE = 0.5
+
+
+class PriorMatch(NamedTuple):
+    # 只有正样本记录原始 GT 行号；五点有效性不再与分类标签共用。
+    gt_indices: Tensor
+    best_iou: Tensor
+    landmark_mask: Tensor
+
+
+def _force_unique_priors(overlaps, eligible):
+    forced = torch.full((overlaps.size(1),), -1, dtype=torch.long, device=overlaps.device)
+    pending = eligible.nonzero(as_tuple=True)[0]
+    while len(pending):
+        strength, proposal = overlaps[pending].masked_fill(forced >= 0, -1).max(dim=1)
+        acceptable = strength >= MIN_GT_IOU
+        pending, proposal, strength = pending[acceptable], proposal[acceptable], strength[acceptable]
+        if not len(pending):
+            break
+
+        # 同一轮先按 IoU 排序，再按 Anchor 分组；质量打平时遵循 GT 的固定顺序。
+        by_iou = strength.argsort(descending=True, stable=True)
+        ranked = by_iou[proposal[by_iou].argsort(stable=True)]
+        ordered = proposal[ranked]
+        first = torch.ones_like(ordered, dtype=torch.bool)
+        first[1:] = ordered[1:] != ordered[:-1]
+        winners = ranked[first]
+        forced[proposal[winners]] = pending[winners]
+        retry = torch.ones_like(pending, dtype=torch.bool)
+        retry[winners] = False
+        pending = pending[retry]
+    return forced
+
+
+@torch.no_grad()
 def match(
     overlap_threshold,
     gt_boxes,
@@ -97,58 +133,52 @@ def match(
     loc_targets,
     conf_targets,
     landm_targets,
-    batch_idx
+    batch_idx,
 ):
-    """
-    Matches each prior box with the ground truth box of the highest jaccard overlap,
-    encodes the bounding boxes, and updates the location and confidence targets.
+    """固定 IoU 匹配。分类标签 1/0/-1 分别为人脸、背景和忽略。"""
+    loc, conf, landm = loc_targets[batch_idx], conf_targets[batch_idx], landm_targets[batch_idx]
+    loc.zero_()
+    conf.zero_()
+    landm.zero_()
+    gt_indices = torch.full_like(conf, -1)
+    landmark_mask = torch.zeros_like(conf, dtype=torch.bool)
+    if not len(gt_boxes) or not len(prior_boxes):
+        return PriorMatch(gt_indices, prior_boxes.new_zeros(len(gt_boxes)), landmark_mask)
 
-    Args:
-        overlap_threshold (float): The overlap threshold used when matching boxes.
-        gt_boxes (tensor): Ground truth boxes, Shape: [num_objects, num_priors].
-        prior_boxes (tensor): Prior boxes from priorbox layers, shape: [num_priors, 4].
-        variances (tensor): Variances corresponding to each prior coord, shape: [num_priors, 4].
-        gt_labels (tensor): Class labels for the image, shape: [num_objects].
-        loc_targets (tensor): Tensor to be filled with encoded location targets.
-        conf_targets (tensor): Tensor to be filled with matched indices for confidence predictions.
-        batch_idx (int): Current batch index.
-    """
-    # Compute jaccard overlap between ground truth boxes and prior boxes
-    overlaps = jaccard(gt_boxes, xywh2xyxy(prior_boxes))
-    best_prior_overlap, best_prior_idx = overlaps.max(1, keepdim=True)
+    # 先用坐标给 GT 排固定顺序；同框时优先保留有五点的标注，再按五点坐标打破平局。
+    annotations = torch.cat((gt_boxes, -gt_labels[:, None], landmarks), dim=1)
+    keys = annotations.cpu().numpy()
+    order = torch.as_tensor(np.lexsort(keys.T[::-1]), device=prior_boxes.device)
+    canonical = annotations.to(prior_boxes)[order]
+    boxes = canonical[:, :4]
+    inter, union = _box_inter_union(boxes, xywh2xyxy(prior_boxes))
+    overlaps = inter / union.clamp_min(torch.finfo(union.dtype).tiny)
+    best_iou = overlaps.amax(dim=1)
+    eligible = best_iou >= MIN_GT_IOU
+    best_overlap, best_gt = overlaps.masked_fill(~eligible[:, None], -1).max(dim=0)
+    forced = _force_unique_priors(overlaps, eligible)
 
-    # Ignore ground truths with low overlap
-    valid_gt_idx = best_prior_overlap[:, 0] >= 0.2
-    best_prior_idx_filter = best_prior_idx[valid_gt_idx, :]
-    if best_prior_idx_filter.shape[0] <= 0:
-        loc_targets[batch_idx] = 0
-        conf_targets[batch_idx] = 0
-        return
+    pos = (forced >= 0) | (best_overlap >= overlap_threshold)
+    rows = torch.where(forced >= 0, forced, best_gt)[pos]
+    gt_indices[pos] = order[rows]
+    covered = torch.zeros_like(eligible)
+    covered.index_fill_(0, rows, True)
 
-    # Find the best ground truth for each prior
-    best_truth_overlap, best_truth_idx = overlaps.max(0, keepdim=True)
-    best_truth_idx.squeeze_(0)
-    best_truth_overlap.squeeze_(0)
-    best_prior_idx.squeeze_(1)
-    best_prior_idx_filter.squeeze_(1)
-    best_prior_overlap.squeeze_(1)
+    # IoF 分母是 GT 面积，而不是 Anchor 面积；正样本优先于 Ignore。
+    gt_area = (boxes[:, 2:] - boxes[:, :2]).prod(dim=1)
+    needs_ignore = (~covered) & (gt_area > 0)
+    ignore = (inter[needs_ignore] >= (gt_area[needs_ignore] * IGNORE_GT_COVERAGE)[:, None]).any(dim=0)
+    conf[ignore & ~pos] = -1
+    conf[pos] = 1
+    loc[pos] = encode(boxes[rows], prior_boxes[pos], variances)
+    landmark_mask[pos] = canonical[rows, 4] < 0
+    if landmark_mask.any():
+        point_rows = torch.where(forced >= 0, forced, best_gt)[landmark_mask]
+        landm[landmark_mask] = encode_landmarks(canonical[point_rows, 5:], prior_boxes[landmark_mask], variances)
 
-    # Ensure every ground truth matches with its prior of max overlap
-    best_truth_overlap.index_fill_(0, best_prior_idx_filter, 2)
-    for j in range(best_prior_idx.size(0)):
-        best_truth_idx[best_prior_idx[j]] = j
-
-    matches = gt_boxes[best_truth_idx]            # Shape: [num_priors,4]
-    conf = gt_labels[best_truth_idx]               # Shape: [num_priors]
-    conf[best_truth_overlap < overlap_threshold] = 0    # label as background
-    loc = encode(matches, prior_boxes, variances)
-
-    matches_landm = landmarks[best_truth_idx]
-    landmarks = encode_landmarks(matches_landm, prior_boxes, variances)
-    loc_targets[batch_idx] = loc    # [num_priors,4] encoded offsets to learn
-    conf_targets[batch_idx] = conf  # [num_priors] top class label for each prior
-
-    landm_targets[batch_idx] = landmarks
+    best_iou_by_gt = torch.empty_like(best_iou)
+    best_iou_by_gt[order] = best_iou
+    return PriorMatch(gt_indices, best_iou_by_gt, landmark_mask)
 
 
 def encode(matched, priors, variances):

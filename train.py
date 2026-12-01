@@ -13,11 +13,12 @@ from models import RetinaFace
 from layers import PriorBox, MultiBoxLoss
 
 from utils.dataset import WiderFaceDetection
-from utils.transform import Augmentation, BGR_MEAN
+from utils.training import ModelEMA, build_b2_optimizer, build_batch_scheduler, restore_rng_state, rng_state
+from utils.transform import Augmentation
 from utils.validation import evaluate_ap50, validation_loader
 
 
-def parse_args():
+def parse_args(argv=None):
     import argparse
 
     parser = argparse.ArgumentParser(description='Training Arguments for RetinaFace')
@@ -47,10 +48,12 @@ def parse_args():
     parser.add_argument('--epochs', type=int, help='Override the number of epochs in the model config.')
 
     # Optimizer and scheduler arguments
-    parser.add_argument('--learning-rate', default=1e-3, type=float, help='Initial learning rate.')
+    parser.add_argument('--learning-rate', type=float, help='Peak learning rate (B2: 0.01, legacy: 0.001).')
+    parser.add_argument('--min-learning-rate', type=float, help='Floor for the linear schedule (default: 0.0001).')
+    parser.add_argument('--lr-schedule', choices=('linear', 'multistep'), help='B2 defaults to linear per batch.')
     parser.add_argument(
-        '--lr-warmup-epochs', '--warmup-epochs', type=int, default=0,
-        help='Number of linear warmup epochs (0 keeps the baseline learning rate schedule).'
+        '--lr-warmup-epochs', '--warmup-epochs', type=int,
+        help='Warmup epochs (B2 linear default: 5; other recipes: 0).'
     )
     parser.add_argument('--power', type=float, default=0.9, help='Power for learning rate policy.')
     parser.add_argument('--momentum', default=0.9, type=float, help='Momentum factor in SGD optimizer.')
@@ -68,9 +71,11 @@ def parse_args():
         action='store_true',
         help='Resume model, optimizer and scheduler from the checkpoint in --save-dir.')
 
-    args = parser.parse_args()
-
-    return args
+    parser.add_argument(
+        '--stop-after-epoch', type=int,
+        help='Save the checkpoint and stop after this epoch without shortening the LR schedule.',
+    )
+    return parser.parse_args(argv)
 
 
 def random_seed(seed=42):
@@ -89,35 +94,59 @@ def train_one_epoch(
     loc_weight,
     epochs,
     print_freq=10,
-    scaler=None
+    scaler=None,
+    batch_scheduler=None,
+    ema=None,
+    grad_clip=None,
 ) -> None:
     model.train()
     batch_loss = []
+    updates, skipped, max_grad = 0, 0, 0.0
     for batch_idx, (images, targets) in enumerate(data_loader):
         start_time = time.time()
-        images = images.to(device)
-        targets = [target.to(device) for target in targets]
-
-        with torch.amp.autocast("cuda", enabled=scaler is not None):
+        lr = optimizer.param_groups[0]["lr"]
+        images = images.to(device, non_blocking=True)
+        optimizer.zero_grad(set_to_none=True)
+        with torch.amp.autocast(device.type, enabled=scaler is not None):
             outputs = model(images)
-            loss_loc, loss_conf, loss_land = criterion(outputs, targets)
-            loss = loc_weight * loss_loc + loss_conf + loss_land
+        # IoU、框编码和各项损失保留 FP32；小框不经 FP16 量化。
+        loss_loc, loss_conf, loss_land = criterion(outputs, targets)
+        loss = loc_weight * loss_loc + loss_conf + loss_land
         loss_value = loss.item()
         if not math.isfinite(loss_value):
             raise ValueError(f"Non-finite training loss at epoch {epoch + 1}, batch {batch_idx + 1}")
 
-        optimizer.zero_grad()
         if scaler is not None:
             scaler.scale(loss).backward()
-            scaler.step(optimizer)
-            scaler.update()
+            scaler.unscale_(optimizer)
         else:
             loss.backward()
+        if grad_clip is not None:
+            norm = float(torch.nn.utils.clip_grad_norm_(
+                model.parameters(), grad_clip, error_if_nonfinite=scaler is None,
+            ))
+        if scaler is not None:
+            old_scale = scaler.get_scale()
+            scaler.step(optimizer)
+            scaler.update()
+            applied = scaler.get_scale() >= old_scale
+        else:
             optimizer.step()
+            applied = True
+        if applied:
+            if grad_clip is not None:
+                if not math.isfinite(norm):
+                    raise ValueError(f"Non-finite gradient norm at epoch {epoch + 1}, batch {batch_idx + 1}")
+                max_grad = max(max_grad, norm)
+            updates += 1
+            if ema is not None:
+                ema.update(model)
+        else:
+            skipped += 1
+        if batch_scheduler is not None:
+            batch_scheduler.step()
 
-        # Print training status
         if (batch_idx + 1) % print_freq == 0:
-            lr = optimizer.param_groups[0]["lr"]
             print(
                 f"Epoch: {epoch + 1}/{epochs} | Batch: {batch_idx + 1}/{len(data_loader)} | "
                 f"Loss Localization : {loss_loc.item():.4f} | Classification: {loss_conf.item():.4f} | "
@@ -125,7 +154,11 @@ def train_one_epoch(
                 f"LR: {lr:.8f} | Time: {(time.time() - start_time):.4f} s"
             )
         batch_loss.append(loss_value)
+    if not updates:
+        raise ValueError(f"No optimizer updates in epoch {epoch + 1}")
     print(f"Average batch loss: {np.mean(batch_loss):.7f}")
+    if grad_clip is not None:
+        print(f"Optimizer updates: {updates}; AMP overflow skips: {skipped}; max unclipped grad norm: {max_grad:.5g}")
 
 
 def build_lr_scheduler(optimizer, milestones, gamma, warmup_epochs):
@@ -150,13 +183,23 @@ def main(params):
     random_seed()
     cfg = get_config(params.network)
     epochs = cfg['epochs'] if params.epochs is None else params.epochs
-    warmup = params.lr_warmup_epochs
-    if epochs <= 0 or params.batch_size <= 0 or params.print_freq <= 0 or params.num_workers < 0:
-        raise ValueError("Epochs, batch size and print frequency must be positive; workers must be non-negative")
-    if not 0 <= warmup <= min(cfg['milestones']):
-        raise ValueError("Warmup must be non-negative and end before the first learning-rate milestone")
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    end_epoch = epochs if params.stop_after_epoch is None else params.stop_after_epoch
     experiment_b = params.network == MOBILENET_V2_035
+    schedule = params.lr_schedule or ('linear' if experiment_b else 'multistep')
+    warmup = params.lr_warmup_epochs
+    if warmup is None:
+        warmup = 5 if experiment_b and schedule == 'linear' else 0
+    lr = params.learning_rate if params.learning_rate is not None else (1e-2 if experiment_b else 1e-3)
+    min_lr = params.min_learning_rate if params.min_learning_rate is not None else 1e-4
+    if not 1 <= end_epoch <= epochs or params.batch_size <= 0 or params.print_freq <= 0 or params.num_workers < 0:
+        raise ValueError("Invalid epochs, stop-after-epoch, batch size, print frequency or worker count")
+    if not math.isfinite(lr) or lr <= 0:
+        raise ValueError("Learning rate must be positive and finite")
+    if schedule == 'linear' and (not 0 <= warmup < epochs or not 0 < min_lr <= lr):
+        raise ValueError("Linear schedule requires 0 <= warmup < epochs and 0 < min LR <= peak LR")
+    if schedule == 'multistep' and (params.min_learning_rate is not None or not 0 <= warmup <= min(cfg['milestones'])):
+        raise ValueError("Multistep has no min LR and warmup must end before the first milestone")
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     save_dir = Path(params.save_dir)
     checkpoint_path = save_dir / f'{params.network}_checkpoint.ckpt'
@@ -178,7 +221,7 @@ def main(params):
 
     dataset = WiderFaceDetection(
         params.train_data,
-        Augmentation(cfg['image_size'], BGR_MEAN, scale_min_face_size=cfg.get('scale_min_face_size', False)),
+        Augmentation.from_config(cfg),
         skip_empty=True,
     )
     data_loader = DataLoader(
@@ -194,32 +237,46 @@ def main(params):
         raise ValueError(f"Training has only {len(dataset)} labeled images for batch size {params.batch_size}")
     print("Data successfully loaded!")
 
-    # 构造与实际训练尺寸完全一致的 Anchor，不改原来的损失或匹配逻辑。
-    priors = PriorBox(cfg, (cfg['image_size'], cfg['image_size'])).generate_anchors().to(device)
-    criterion = MultiBoxLoss(priors=priors, threshold=0.35, neg_pos_ratio=7, variance=cfg['variance'], device=device)
+    priors = PriorBox(cfg, (cfg['image_size'], cfg['image_size'])).generate_anchors()
+    criterion = MultiBoxLoss(priors, 0.35, 7, cfg['variance'], device=device)
     model = RetinaFace(cfg={**cfg, 'pretrain': cfg['pretrain'] and not params.resume}).to(device)
-    optimizer = torch.optim.SGD(
-        model.parameters(),
-        lr=params.learning_rate,
-        momentum=params.momentum,
-        weight_decay=params.weight_decay,
-    )
-    schedule_options = (params.learning_rate, params.gamma, warmup, tuple(cfg['milestones']))
-    lr_scheduler = build_lr_scheduler(optimizer, cfg['milestones'], params.gamma, warmup)
+    scaler = torch.amp.GradScaler("cuda") if experiment_b and device.type == "cuda" else None
+    ema = ModelEMA(model) if experiment_b else None
+    optimizer = (build_b2_optimizer(model, lr, params.momentum, params.weight_decay) if experiment_b else
+                 torch.optim.SGD(model.parameters(), lr=lr, momentum=params.momentum, weight_decay=params.weight_decay))
+    if schedule == 'linear':
+        lr_scheduler = build_batch_scheduler(optimizer, min_lr, len(data_loader), epochs, warmup)
+    else:
+        lr_scheduler = build_lr_scheduler(optimizer, cfg['milestones'], params.gamma, warmup)
+    legacy_options = (lr, params.gamma, warmup, tuple(cfg['milestones']))
+    schedule_options = legacy_options if not experiment_b and schedule == 'multistep' else {
+        'recipe': 'b2' if experiment_b else 'linear',
+        'lr': lr, 'min_lr': min_lr, 'warmup': warmup, 'schedule': schedule,
+        'multistep': legacy_options if schedule == 'multistep' else None,
+        'steps_per_epoch': len(data_loader), 'epochs': epochs, 'batch_size': params.batch_size,
+        'num_workers': params.num_workers, 'momentum': params.momentum, 'weight_decay': params.weight_decay,
+        'amp': scaler is not None, 'train_data': str(Path(params.train_data).resolve()),
+        'val_data': str(Path(val_root).resolve()) if val_root else None,
+    }
 
     start_epoch = 0
     best_ap50 = None
     if params.resume:
         checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
         saved_schedule = checkpoint.get("schedule_options")
-        if saved_schedule is None:
-            if experiment_b or warmup:
-                raise ValueError("Checkpoint has no compatible learning-rate schedule")
-        elif saved_schedule != schedule_options:
-            raise ValueError("Resume with the same learning-rate, gamma and warmup settings as the checkpoint")
+        if saved_schedule is None and not experiment_b and schedule == 'multistep' and not warmup:
+            saved_schedule = schedule_options
+        if saved_schedule != schedule_options:
+            raise ValueError("Incompatible checkpoint: use the same recipe, schedule, dataset and batch settings")
         model.load_state_dict(checkpoint["model"])
         optimizer.load_state_dict(checkpoint["optimizer"])
         lr_scheduler.load_state_dict(checkpoint["lr_scheduler"])
+        if ema is not None:
+            ema.load_state_dict(checkpoint["ema"])
+        if scaler is not None:
+            scaler.load_state_dict(checkpoint["scaler"])
+        if "rng" in checkpoint:
+            restore_rng_state(checkpoint["rng"])
         start_epoch = checkpoint["epoch"] + 1
         best_ap50 = checkpoint.get("best_ap50")
         if best_ap50 is not None and val_loader is None:
@@ -228,37 +285,49 @@ def main(params):
             raise FileNotFoundError(f"Missing best weights from this run: {best_path}")
         print(f"Resuming from {checkpoint_path} at epoch {start_epoch + 1}")
 
-    if start_epoch >= epochs:
-        raise ValueError(f"Checkpoint already reached {start_epoch} epochs (requested {epochs})")
+    if start_epoch >= end_epoch:
+        raise ValueError(f"Checkpoint already reached {start_epoch} epochs (requested stop: {end_epoch})")
     save_dir.mkdir(parents=True, exist_ok=True)
+    if experiment_b:
+        print(f"B2: SGD Nesterov | {schedule} | LR {lr:g} / {min_lr:g} | warmup {warmup} | "
+              f"EMA on | clip 10 | AMP {scaler is not None} | {len(data_loader)} batches/epoch")
     print("Training started!")
-    for epoch in range(start_epoch, epochs):
+    selected_model = ema.model if ema is not None else model
+    for epoch in range(start_epoch, end_epoch):
         train_one_epoch(
             model, criterion, optimizer, data_loader, epoch, device,
-            cfg['loc_weight'], epochs, params.print_freq,
+            cfg['loc_weight'], epochs, params.print_freq, scaler=scaler,
+            batch_scheduler=lr_scheduler if schedule == 'linear' else None,
+            ema=ema, grad_clip=10.0 if experiment_b else None,
         )
-        state = model.state_dict()
+        state = selected_model.state_dict()
         if val_loader is not None:
-            ap50 = evaluate_ap50(model, val_loader, cfg, device)
+            ap50 = evaluate_ap50(selected_model, val_loader, cfg, device)
             print(f"Independent validation AP50: {ap50:.4%}")
             if best_ap50 is None or ap50 > best_ap50:
                 best_ap50 = ap50
                 save_checkpoint(state, best_path)
                 print(f"Best weights saved: {best_path}")
 
-        # 保存下一轮将使用的学习率；恢复后不重复上一轮的调度。
-        lr_scheduler.step()
+        if schedule == 'multistep':
+            lr_scheduler.step()
         save_checkpoint({
-            "model": state,
+            "model": model.state_dict(),
             "optimizer": optimizer.state_dict(),
             "lr_scheduler": lr_scheduler.state_dict(),
             "schedule_options": schedule_options,
             "epoch": epoch,
             "best_ap50": best_ap50,
+            "ema": ema.state_dict() if ema is not None else None,
+            "scaler": scaler.state_dict() if scaler is not None else None,
+            "rng": rng_state(device.type == "cuda"),
         }, checkpoint_path)
         save_checkpoint(state, last_path)
 
-    save_checkpoint(model.state_dict(), final_path)
+    if end_epoch == epochs:
+        save_checkpoint(selected_model.state_dict(), final_path)
+    else:
+        print(f"Stopped after epoch {end_epoch}/{epochs}; checkpoint is ready for --resume.")
 
 if __name__ == '__main__':
     main(parse_args())
