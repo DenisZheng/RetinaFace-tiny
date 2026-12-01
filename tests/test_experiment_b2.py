@@ -109,6 +109,33 @@ class SupervisionTests(unittest.TestCase):
         self.assertGreater(points.grad[0, 0].abs().sum().item(), 0)
         self.assertEqual(points.grad[0, 1].count_nonzero().item(), 0)
 
+    def test_tiny_face_at_grid_seam_does_not_ignore_larger_strides(self):
+        cfg = get_config(MOBILENET_V2_035)
+        priors = PriorBox(cfg, (320, 320)).generate_anchors()
+        sides = (priors[:, 2] * 320).round()
+        # 3×3 框跨过 8px 网格接缝；另一张有正样本的脸允许本图挖掘负样本。
+        boxes = torch.tensor([[158., 158., 161., 161.], [44., 44., 60., 60.]]) / 320
+        count = len(priors)
+        loc = torch.zeros(1, count, 4)
+        conf = torch.zeros(1, count, dtype=torch.long)
+        landm = torch.full((2, 10), -1.)
+        flags = torch.full((2,), -1.)
+        result = match(.35, boxes, priors, VARIANCE, flags, landm, loc, conf, torch.zeros(1, count, 10), 0)
+        self.assertLess(result.best_iou[0].item(), MIN_GT_IOU)
+        self.assertTrue((result.gt_indices == 1).any())
+        ignored_by_size = [int(((conf[0] < 0) & (sides == side)).sum()) for side in (8, 16, 32, 64, 128, 256)]
+        self.assertEqual(ignored_by_size, [0, 4, 0, 0, 0, 0])
+
+        # 大框虽然完整覆盖小脸，但仍可作为难负样本收到分类梯度。
+        large = torch.where((sides == 256) & (priors[:, 0] == priors[:, 1]) & (priors[:, 0] > .4))[0][0]
+        logits = torch.zeros(1, count, 2)
+        logits[0, large, 1] = 10
+        logits.requires_grad_()
+        loss = MultiBoxLoss(priors, .35, 7, VARIANCE)
+        target = torch.cat((boxes, landm, flags[:, None]), dim=1)
+        loss((loc, logits, torch.zeros(1, count, 10)), [target])[1].backward()
+        self.assertGreater(logits.grad[0, large, 1].item(), 0)
+
     def test_no_positives_does_not_promote_ignore_or_background(self):
         loss = MultiBoxLoss(self.priors, 0.35, 7, VARIANCE)
         for target in (self.target[3:], self.target[:0]):

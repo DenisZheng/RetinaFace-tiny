@@ -91,6 +91,8 @@ def matrix_iof(a, b):
 
 MIN_GT_IOU = 0.2
 IGNORE_GT_COVERAGE = 0.5
+IGNORE_MAX_AREA_RATIO = 16.0
+IGNORE_MIN_LIMIT_PRIOR_RATIO = 4.01  # 极小脸跨网格缝时允许 16px Anchor（最小 8px 的两倍边长）。
 
 
 class PriorMatch(NamedTuple):
@@ -209,10 +211,16 @@ def match(
     covered = torch.zeros_like(eligible)
     covered.index_fill_(0, rows, True)
 
-    # IoF 分母是 GT 面积，而不是 Anchor 面积；正样本优先于 Ignore。
+    # 同时限制覆盖率和 Anchor 尺度，避免一张极小脸屏蔽整层大框；正样本仍优先。
     gt_area = (boxes[:, 2:] - boxes[:, :2]).prod(dim=1)
     needs_ignore = (~covered) & (gt_area > 0)
-    ignore = (inter[needs_ignore] >= (gt_area[needs_ignore] * IGNORE_GT_COVERAGE)[:, None]).any(dim=0)
+    unmatched_area = gt_area[needs_ignore, None]
+    prior_area = prior_boxes[:, 2:].prod(dim=1)
+    max_ignore_area = (unmatched_area * IGNORE_MAX_AREA_RATIO).clamp_min(
+        prior_area.min() * IGNORE_MIN_LIMIT_PRIOR_RATIO,
+    )
+    ignore = ((inter[needs_ignore] >= unmatched_area * IGNORE_GT_COVERAGE)
+              & (prior_area <= max_ignore_area)).any(dim=0)
     conf[ignore & ~pos] = -1
     conf[pos] = 1
     loc[pos] = encode(boxes[rows], prior_boxes[pos], variances)

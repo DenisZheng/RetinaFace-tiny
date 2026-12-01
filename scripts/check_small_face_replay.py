@@ -17,7 +17,7 @@ if not __package__:
 from config import MOBILENET_V2_035, get_config
 from layers import MultiBoxLoss, PriorBox
 from models import RetinaFace
-from utils.box_utils import match, xywh2xyxy
+from utils.box_utils import IGNORE_GT_COVERAGE, IGNORE_MAX_AREA_RATIO, IGNORE_MIN_LIMIT_PRIOR_RATIO, match, xywh2xyxy
 from utils.dataset import WiderFaceDetection
 
 
@@ -104,6 +104,8 @@ def replay(source, train_data, weights, device):
     indices = random.Random(SEED).sample(range(len(dataset)), SAMPLE_SIZE)
     priors = PriorBox(cfg, (320, 320)).generate_anchors()
     corners = xywh2xyxy(priors)
+    prior_area = priors[:, 2:].prod(dim=1)
+    min_area_limit = prior_area.min() * IGNORE_MIN_LIMIT_PRIOR_RATIO
     variance = cfg['variance']
     baseline = old_loss.MultiBoxLoss(priors, 0.35, 7, variance)
     b2 = MultiBoxLoss(priors, 0.35, 7, variance)
@@ -123,16 +125,21 @@ def replay(source, train_data, weights, device):
 
             conf, info = _match_targets(match, full, priors, variance, full[:, 14])
             hits = torch.bincount(info.gt_indices[conf > 0], minlength=len(full))
-            gt = full[(hits == 0) & (info.best_iou < 0.2), :4]
-            area = (gt[:, 2:] - gt[:, :2]).prod(dim=1)
+            gt = full[hits == 0, :4]
+            area = (gt[:, 2:] - gt[:, :2]).prod(dim=1, keepdim=True)
             coverage = (torch.minimum(gt[:, None, 2:], corners[:, 2:]) -
                         torch.maximum(gt[:, None, :2], corners[:, :2])).clamp_min(0).prod(dim=2)
-            protected = ((area[:, None] > 0) & (coverage >= area[:, None] * 0.5)).any(dim=0) & (conf <= 0)
-            if (conf[protected] != -1).any():
-                raise ValueError('An anchor covering an unmatched small face is not ignored')
+            max_area = torch.maximum(area * IGNORE_MAX_AREA_RATIO, min_area_limit)
+            protected = ((area > 0) & (coverage >= area * IGNORE_GT_COVERAGE)
+                         & (prior_area <= max_area)).any(dim=0) & (conf <= 0)
+            actual_ignore = conf < 0
+            if not torch.equal(actual_ignore, protected):
+                missing = int((protected & ~actual_ignore).sum())
+                extra = int((actual_ignore & ~protected).sum())
+                raise ValueError(f'Image {index}: incorrect scale-aware Ignore mask; missing={missing}, extra={extra}')
             skipped_regions += int(protected.sum())
             removed_count += int(dropped.sum())
-            must_ignore.append(conf < 0)
+            must_ignore.append(actual_ignore)
             images.append(pixels)
             old_targets.append(old)
             targets.append(full)
