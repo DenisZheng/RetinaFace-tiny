@@ -12,9 +12,9 @@ B2 在独立分支 `exp/retinaface-mv2-035-b2`。原实验 B 代码基线 `315e2
 
 ## 用户批准后的训练前检查
 
-在 `.54` 的独立 B2 容器内执行。源码与 WIDER FACE 数据只读挂载；输出用全新的目录。先登记 B2 提交、镜像 ID、数据与两份旧权重的 SHA-256，查看 GTX 1060 空闲显存、磁盘、宿主 RAM 和容器共享内存；确认不会影响其他训练任务。不挂载 120 张最终业务测试图。
+在 `.54` 的独立 B2 容器内执行。源码与 WIDER FACE 数据只读挂载；输出用全新的目录。先登记 B2 提交、镜像 ID、数据与本模型旧权重的 SHA-256，查看 GTX 1060 空闲显存、磁盘、宿主 RAM 和容器共享内存；确认不会影响其他训练任务。不挂载 120 张最终业务测试图。
 
-示例中的环境变量：`TRAIN`、`VAL` 为 WIDER FACE 的 `train`、`val` 目录（都含 `images/` 和 `label.txt`）；`BASE_CODE` 为未改动的实验 B `315e256` checkout，`BASE_PTH` 为第 215 轮最佳权重，`SCRFD_SRC`、`SCRFD_PT` 是已核对的 SCRFD-tiny checkout 和 `ft320-20261015/best.pt`（权重内部为 epoch 200），`OUT` 为本轮预检输出目录。不要使用训练输出目录放预测。
+示例中的环境变量：`TRAIN`、`VAL` 为 WIDER FACE 的 `train`、`val` 目录（都含 `images/` 和 `label.txt`）；`BASE_CODE` 为未改动的实验 B `315e256` checkout，`BASE_PTH` 为第 215 轮最佳权重，`OUT` 为本轮预检输出目录。不要使用训练输出目录放预测。
 
 ### 1. 单测、精确小脸回放和真实 Anchor 覆盖
 
@@ -30,16 +30,14 @@ python scripts/check_anchors.py --mode deploy_128x96 --data-path "$VAL" \
 
 固定抽样和同一增强图回放必须重新测得 `baseline errors=473`、`B2 errors on those anchors=0`，且符合覆盖率与面积限制的 Ignore Anchor 不产生背景梯度；超出范围的 Anchor 不得标为 Ignore。回放固定旧裁剪以隔离监督改动；另用真实 B2 增强统计五个短边区间、三层正样本、GT 最大 IoU、没分配到正样本的 GT，并单独报告 `eligible_unmatched`（最大 IoU 达 `0.2` 但没有正样本）。用该指标区分门槛不足和竞争失败；若非零，先核对是否确实没有可行的唯一分配。另核对 `<8px` 标注确实保留。部署尺寸应仍为 504 个 Anchor。保存两份 JSON 和回放日志。单测还检查三种 GT 排列、Ignore 梯度、超界裁剪、SSH、补边坐标、续训，以及两档 ONNX 结构、输出和解码一致性。
 
-### 2. 统一协议复评两份旧权重
+### 2. 独立导出 RetinaFace 旧权重的 WIDER 预测
 
 ```bash
 python evaluate_widerface.py --network mobilenet_v2_0.35 --weights "$BASE_PTH" \
   --wider-txt --fixed-size 320 --no-upscale --dataset-folder "$VAL/images" --save-folder "$OUT/retinaface-old"
-python evaluate_widerface.py --scrfd-source "$SCRFD_SRC" --weights "$SCRFD_PT" \
-  --wider-txt --fixed-size 320 --no-upscale --dataset-folder "$VAL/images" --save-folder "$OUT/scrfd-old"
 ```
 
-两次都应输出 3,226 个 TXT。共同规则是 `320×320` 居中补边、不放大小图、置信度 `>0.02`、NMS `0.4`、同一套坐标反算和浮点 `xywh` 导出；颜色顺序、减均值和填充值保持各自训练约定。保留放大能力作为固定尺寸模式默认值；实际比较时两个模型必须同开或同关 `--no-upscale`。导出日志给出实际放大张数 `upscaled` 与不禁用时会放大的张数 `would_upscale`。这是新的统一协议基准，不同于旧 SCRFD 的 NMS `0.45`，不直接套历史 AP。用同一个已安装的官方 WIDER 评估器和 `.mat` 目录分别算 Easy/Medium/Hard，保留两组日志。SCRFD 历史 `.pt` 含整个序列化模型，只能加载来源和哈希已核对的文件。RetinaFace 的变尺寸评估另用 `--wider-txt --target-size 1600 --max-size 2150`，不与固定 320 的比较混用。
+应输出 3,226 个 TXT：`320×320` 居中补边、不放大小图、置信度 `>0.02`，反算真实缩放比例和补边量，裁到原图后以 NMS `0.4` 去重，写出原图浮点 `xywh`。导出日志报告实际放大张数 `upscaled` 与允许放大时会放大的张数 `would_upscale`。与其他模型比较时，由各模型独立导出预测；核对两份 TXT 目录的图像清单相同，几何策略和阈值一致，再用同一个官方 WIDER 评估器和 `.mat` 目录计算 Easy/Medium/Hard。无需在本仓库加载其他模型的源码或权重。变尺寸评估另用 `--wider-txt --target-size 1600 --max-size 2150`，不与固定 320 的比较混用。
 
 ### 3. Batch 32 CUDA 冒烟，只跑第一轮
 

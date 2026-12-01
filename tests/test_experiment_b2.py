@@ -225,7 +225,7 @@ class GeometryTests(unittest.TestCase):
 
 
 class WiderExportTests(unittest.TestCase):
-    def test_fixed_letterbox_writes_original_coordinates_and_shared_nms(self):
+    def test_fixed_letterbox_writes_original_coordinates_and_applies_nms(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             image = root / 'images' / '0--Event' / 'photo.jpg'
@@ -249,31 +249,29 @@ class WiderExportTests(unittest.TestCase):
             lines = (args.save_folder / '0--Event' / 'photo.txt').read_text().splitlines()
             self.assertEqual(lines, ['0--Event/photo.jpg', '1', '1.0000 1.0000 4.0000 1.0000 0.990000'])
 
-    def test_fixed_no_upscale_keeps_geometry_for_both_model_adapters(self):
+    def test_fixed_no_upscale_preserves_original_pixel_geometry(self):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             image = root / 'images' / '0--Event' / 'photo.jpg'
             image.parent.mkdir(parents=True)
             self.assertTrue(cv2.imwrite(str(image), np.full((11, 17, 3), 60, dtype=np.uint8)))
             (root / 'label.txt').write_text('# 0--Event/photo.jpg\n1 2 4 5\n', encoding='utf-8')
-            for name, flags in (('retina', []), ('scrfd', ['--scrfd-source', 'SCRFD-tiny'])):
-                with self.subTest(model=name):
-                    args = eval_args(['--wider-txt', '--fixed-size', '32', '--no-upscale', *flags,
-                                      '--dataset-folder', str(root / 'images'), '--save-folder', str(root / name)])
+            args = eval_args(['--wider-txt', '--fixed-size', '32', '--no-upscale',
+                              '--dataset-folder', str(root / 'images'), '--save-folder', str(root / 'predictions')])
 
-                    def predict(pixels):
-                        self.assertEqual(tuple(pixels.shape), (1, 3, 32, 32))
-                        self.assertEqual(tuple(torch.nonzero(pixels[0, 0]).amin(dim=0).tolist()), (10, 7))
-                        self.assertEqual(tuple(torch.nonzero(pixels[0, 0]).amax(dim=0).tolist()), (20, 23))
-                        return torch.tensor([[8., 12., 12., 17.]]), torch.tensor([.9])
+            def predict(pixels):
+                self.assertEqual(tuple(pixels.shape), (1, 3, 32, 32))
+                self.assertEqual(tuple(torch.nonzero(pixels[0, 0]).amin(dim=0).tolist()), (10, 7))
+                self.assertEqual(tuple(torch.nonzero(pixels[0, 0]).amax(dim=0).tolist()), (20, 23))
+                return torch.tensor([[8., 12., 12., 17.]]), torch.tensor([.9])
 
-                    log = StringIO()
-                    with redirect_stdout(log):
-                        export_predictions(args, predict, torch.device('cpu'))
-                    self.assertIn('upscaled=0', log.getvalue())
-                    self.assertIn('would_upscale=1', log.getvalue())
-                    lines = (args.save_folder / '0--Event' / 'photo.txt').read_text().splitlines()
-                    self.assertEqual(lines[2], '1.0000 2.0000 4.0000 5.0000 0.900000')
+            log = StringIO()
+            with redirect_stdout(log):
+                export_predictions(args, predict, torch.device('cpu'))
+            self.assertIn('upscaled=0', log.getvalue())
+            self.assertIn('would_upscale=1', log.getvalue())
+            lines = (args.save_folder / '0--Event' / 'photo.txt').read_text().splitlines()
+            self.assertEqual(lines[2], '1.0000 2.0000 4.0000 5.0000 0.900000')
 
 
 class TrainingRecipeTests(unittest.TestCase):

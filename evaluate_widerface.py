@@ -1,7 +1,5 @@
 import argparse
-from importlib import import_module
 from pathlib import Path
-import sys
 
 import cv2
 import numpy as np
@@ -13,7 +11,7 @@ from config import MOBILENET_V2_035, NETWORKS, get_config
 from models import RetinaFace
 from utils.box_utils import decode
 from utils.dataset import WiderFaceDetection
-from utils.transform import BGR_MEAN, letterbox_bgr, preprocess_bgr
+from utils.transform import letterbox_bgr, preprocess_bgr
 from utils.validation import evaluate_ap50, validation_loader
 
 
@@ -32,8 +30,6 @@ def parse_arguments(argv=None):
     parser.add_argument('--nms-threshold', type=float, default=0.4)
     parser.add_argument('--save-folder', type=Path, default=Path('./widerface_evaluation/widerface_txt'))
     parser.add_argument('--dataset-folder', type=Path, default=Path('./data/widerface/val/images'))
-    parser.add_argument('--scrfd-source', type=Path,
-                        help='SCRFD-tiny checkout for comparison with a trusted .pt checkpoint (fixed-size only).')
     args = parser.parse_args(argv)
     if args.val_data is not None and (args.origin_size or args.wider_txt):
         parser.error('--val-data cannot be combined with official prediction export')
@@ -41,8 +37,6 @@ def parse_arguments(argv=None):
         parser.error('--fixed-size must be positive and used with --wider-txt, without --origin-size')
     if args.no_upscale and args.fixed_size is None:
         parser.error('--no-upscale requires --fixed-size')
-    if args.scrfd_source and (not args.fixed_size or args.fixed_size % 32):
-        parser.error('--scrfd-source requires --fixed-size divisible by 32')
     if args.target_size is not None or args.max_size is not None:
         if not args.wider_txt or args.fixed_size is not None or args.origin_size:
             parser.error('--target-size and --max-size apply only to variable-size --wider-txt')
@@ -57,12 +51,7 @@ def parse_arguments(argv=None):
 
 def _view_for_export(raw, args):
     if args.fixed_size:
-        # 两种模型共用像素几何；只保留各自训练时的颜色、均值及填充值。
-        mean = (0, 0, 0) if args.scrfd_source else BGR_MEAN
-        pixels, scale, pad = letterbox_bgr(
-            raw, args.fixed_size, args.fixed_size, mean, allow_upscale=not args.no_upscale,
-        )
-        return (np.ascontiguousarray(pixels[::-1]) if args.scrfd_source else pixels), scale, pad
+        return letterbox_bgr(raw, args.fixed_size, args.fixed_size, allow_upscale=not args.no_upscale)
     h, w = raw.shape[:2]
     factor = 1 if args.origin_size else min(args.target_size / min(h, w), args.max_size / max(h, w))
     dest_h, dest_w = max(1, round(h * factor)), max(1, round(w * factor))
@@ -124,34 +113,8 @@ def export_predictions(args, predict, device):
     print(f'WIDER predictions: {len(names)} images -> {args.save_folder}')
 
 
-def _scrfd_predictor(source, weights, device):
-    source = source.resolve()
-    sys.path.append(str(source))
-    util = import_module('utils.util')
-    if Path(util.__file__).resolve() != source / 'utils' / 'util.py':
-        raise ImportError(f'Cannot resolve SCRFD-tiny code from {source}')
-    # 历史 SCRFD checkpoint 序列化了整个模型；只对已核对来源的本地权重启用反序列化。
-    model = torch.load(weights, map_location='cpu', weights_only=False)['model'].float().to(device).eval()
-    generator = model.head.anchor_generator
-
-    def predict(pixels):
-        cls, loc, _ = model(pixels)
-        anchors = generator.make_anchors([head.shape[-2:] for head in cls], device=device)
-        boxes, scores = [], []
-        for c, l, a, stride in zip(cls, loc, anchors, generator.strides):
-            centers = (a[:, :2] + a[:, 2:]) / 2
-            boxes.append(util.distance2box(centers, l[0].permute(1, 2, 0).reshape(-1, 4) * stride[0]))
-            scores.append(c[0].permute(1, 2, 0).reshape(-1).sigmoid())
-        return torch.cat(boxes), torch.cat(scores)
-
-    return predict
-
-
 def main(params):
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    if params.scrfd_source:
-        export_predictions(params, _scrfd_predictor(params.scrfd_source, params.weights, device), device)
-        return
 
     cfg = get_config(params.network)
     model = RetinaFace({**cfg, 'pretrain': False}).to(device).eval()
