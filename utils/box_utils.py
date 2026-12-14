@@ -169,6 +169,32 @@ def _force_unique_priors(overlaps, eligible):
     return forced.new_tensor(owners)
 
 
+def _atss_positive_mask(overlaps, boxes, priors, level_counts, topk):
+    """ATSS: 每层选中心距离最近的候选，按 mean+std IoU 和中心点条件分配。"""
+    if sum(level_counts) != priors.size(0) or not level_counts:
+        raise ValueError("ATSS level counts must partition all priors")
+    gt_centers = (boxes[:, :2] + boxes[:, 2:]) * 0.5
+    prior_centers = priors[:, :2]
+    candidate_parts = []
+    start = 0
+    for count in level_counts:
+        stop = start + count
+        distances = torch.cdist(gt_centers, prior_centers[start:stop]).square()
+        k = min(topk, count)
+        candidate_parts.append(torch.topk(distances, k, dim=1, largest=False, sorted=True).indices + start)
+        start = stop
+    candidate_indices = torch.cat(candidate_parts, dim=1)
+    candidate_ious = overlaps.gather(1, candidate_indices)
+    threshold = candidate_ious.mean(dim=1) + candidate_ious.std(dim=1, unbiased=False)
+    candidate_mask = torch.zeros_like(overlaps, dtype=torch.bool)
+    candidate_mask.scatter_(1, candidate_indices, True)
+    lt = boxes[:, None, :2]
+    rb = boxes[:, None, 2:]
+    centers = prior_centers[None, :, :]
+    inside = ((centers > lt).all(dim=2) & (centers < rb).all(dim=2))
+    return candidate_mask & inside & (overlaps >= threshold[:, None])
+
+
 @torch.no_grad()
 def match(
     overlap_threshold,
@@ -181,8 +207,11 @@ def match(
     conf_targets,
     landm_targets,
     batch_idx,
+    assigner="fixed",
+    atss_level_counts=None,
+    atss_topk=9,
 ):
-    """固定 IoU 匹配。分类标签 1/0/-1 分别为人脸、背景和忽略。"""
+    """Fixed IoU 或 ATSS 匹配；分类标签 1/0/-1 分别为人脸、背景和忽略。"""
     loc, conf, landm = loc_targets[batch_idx], conf_targets[batch_idx], landm_targets[batch_idx]
     loc.zero_()
     conf.zero_()
@@ -202,11 +231,21 @@ def match(
     overlaps = inter / union.clamp_min(torch.finfo(union.dtype).tiny)
     best_iou = overlaps.amax(dim=1)
     eligible = best_iou >= MIN_GT_IOU
-    best_overlap, best_gt = overlaps.masked_fill(~eligible[:, None], -1).max(dim=0)
     forced = _force_unique_priors(overlaps, eligible)
-
-    pos = (forced >= 0) | (best_overlap >= overlap_threshold)
-    rows = torch.where(forced >= 0, forced, best_gt)[pos]
+    forced_mask = forced >= 0
+    if assigner == "atss":
+        if atss_level_counts is None or atss_topk <= 0:
+            raise ValueError("ATSS requires per-level anchor counts and positive topk")
+        adaptive = _atss_positive_mask(overlaps, boxes, prior_boxes, atss_level_counts, atss_topk)
+        adaptive_overlap, adaptive_gt = overlaps.masked_fill(~adaptive, -1).max(dim=0)
+        pos = forced_mask | (adaptive_overlap >= 0)
+        rows = torch.where(forced_mask, forced, adaptive_gt)[pos]
+    elif assigner == "fixed":
+        best_overlap, best_gt = overlaps.masked_fill(~eligible[:, None], -1).max(dim=0)
+        pos = forced_mask | (best_overlap >= overlap_threshold)
+        rows = torch.where(forced_mask, forced, best_gt)[pos]
+    else:
+        raise ValueError(f"Unsupported anchor assigner: {assigner}")
     gt_indices[pos] = order[rows]
     covered = torch.zeros_like(eligible)
     covered.index_fill_(0, rows, True)
@@ -226,7 +265,11 @@ def match(
     loc[pos] = encode(boxes[rows], prior_boxes[pos], variances)
     landmark_mask[pos] = canonical[rows, 4] < 0
     if landmark_mask.any():
-        point_rows = torch.where(forced >= 0, forced, best_gt)[landmark_mask]
+        if assigner == "fixed":
+            matched_gt = torch.where(forced_mask, forced, best_gt)
+        else:
+            matched_gt = torch.where(forced_mask, forced, adaptive_gt)
+        point_rows = matched_gt[landmark_mask]
         landm[landmark_mask] = encode_landmarks(canonical[point_rows, 5:], prior_boxes[landmark_mask], variances)
 
     best_iou_by_gt = torch.empty_like(best_iou)

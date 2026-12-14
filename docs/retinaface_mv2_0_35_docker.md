@@ -1,6 +1,6 @@
-# RetinaFace-MV2-0.35 Docker 训练、导出与 ESP-PPQ 量化全流程
+# RetinaFace-MV2-0.35：Docker 训练、导出与 B3-B 量化
 
-本文档用于指导基于 Fork 后的 `retinaface-pytorch` 仓库（**直接在 `main` 分支开发**），在 Docker 环境中完成 **数据准备 → Anchor 校验 → `320x320` 训练 → `320x320` / `128x96` 9 路 ONNX 导出与一致性校验 → ESP-PPQ INT8 量化 → CoreS3 真机验收** 的端到端复现流程。
+**复现已选定的 B3-B 请按[三阶段训练与量化手册](b3b_reproduction.md)执行。** 本页提供 Linux 训练环境、数据检查和通用导出示例。历史工件及 CoreS3 实测见[选型报告](../reports/w8a8_20261214.md)。重新训练需另行授权，使用独立容器和空输出目录。
 
 ---
 
@@ -16,7 +16,7 @@
 
 ```text
 ~/workspace/retinaface-esp32/
-├── retinaface-pytorch/          # Fork 后的仓库（直接在 main 分支开发）
+├── retinaface-pytorch/          # 本次实验的源码快照
 │   ├── config.py
 │   ├── train.py
 │   ├── models/
@@ -34,8 +34,9 @@
 │       └── val/
 │           ├── images/
 │           └── label.txt
-├── calib_128x96/                # ESP-PPQ 独立量化校准集（严禁包含 120 张业务测试图）
-├── test_120_business/           # 最终验收用 120 张业务图与 194 个标注（训练全程禁止接触）
+├── init/                        # 热启动权重（只读）
+├── calib_128x96/                # 量化校准集，与业务帧隔离
+├── test_120_business/            # 120 帧、194 个有效标注，仅作历史回归
 └── espdl_out/                   # ESP-PPQ 量化输出的 .espdl 模型与误差报告
 ```
 
@@ -43,41 +44,9 @@
 
 ## 2. 构建与启动训练 Docker 容器
 
-### 2.1 编写训练镜像 `Dockerfile.train`
-在仓库根目录（`main` 分支）新增 `Dockerfile.train`，固定 PyTorch + OpenCV + ONNX/ONNXRuntime + MACs 统计工具版本：
+### 2.1 训练镜像
 
-```dockerfile
-FROM pytorch/pytorch:2.4.1-cuda12.1-cudnn9-runtime
-
-ENV DEBIAN_FRONTEND=noninteractive \
-    PYTHONUNBUFFERED=1 \
-    TZ=Asia/Shanghai
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git \
-    tmux \
-    vim \
-    libgl1 \
-    libglib2.0-0 \
-    libsm6 \
-    libxext6 \
-    libxrender1 \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN pip install --no-cache-dir -U pip && \
-    pip install --no-cache-dir \
-    opencv-python-headless==4.10.0.84 \
-    numpy==1.26.4 \
-    scipy \
-    tqdm \
-    onnx==1.16.2 \
-    onnxruntime==1.19.2 \
-    onnxsim \
-    thop \
-    tensorboard
-
-WORKDIR /workspace/retinaface-pytorch
-```
+直接使用仓库根目录的 [Dockerfile.train](../Dockerfile.train)。基础镜像和依赖版本以该文件为准。源码、数据和权重通过挂载提供，ESP-PPQ 使用独立环境。
 
 ### 2.2 构建镜像并启动交互式容器
 
@@ -93,7 +62,7 @@ docker run -it --gpus all \
     --shm-size=16g \
     -v ~/workspace/retinaface-esp32/retinaface-pytorch:/workspace/retinaface-pytorch \
     -v ~/workspace/retinaface-esp32/datasets:/data/datasets:ro \
-    -v ~/workspace/retinaface-esp32/test_120_business:/data/test_120_business:ro \
+    -v ~/workspace/retinaface-esp32/init:/init:ro \
     -v ~/workspace/retinaface-esp32/espdl_out:/workspace/espdl_out \
     retinaface-esp32-train:cu121 /bin/bash
 ```
@@ -133,13 +102,13 @@ awk '!/^#/ {print NF}' ./data/widerface/train/label.txt | head -n 10
 awk '!/^#/ && $5 < 0 {c++} END {print "无关键点人脸数:", c+0}' ./data/widerface/train/label.txt
 ```
 
-> **数据隔离铁律**：在任何情况下，`/data/test_120_business` 中的 120 张业务测试图均不得进入 `train/label.txt`、`val/label.txt` 或量化校准集。
+> **数据隔离**：120 张历史业务图与 WIDER val 有重合，不能作为独立验收集。训练容器不挂载业务回放目录。业务图不得进入训练或量化校准，不用于调整超参数。
 
 ---
 
-## 4. 训练前必做自检（`main` 分支）
+## 4. 训练前自检
 
-在启动 250 Epoch 正式训练前，必须在容器内完成以下 3 项检查，避免白跑算力：
+在训练容器核对模型结构、训练增强和部署尺度。真实数据冒烟要求见 [B2 检查表](retinaface_mv2_0_35_b2.md)。
 
 ### 4.1 检查 Backbone 截断、激活函数与 MACs
 
@@ -173,7 +142,7 @@ EOF
 ### 4.2 运行 Anchor 覆盖率检查（训练增强后 & `128x96` 部署）
 
 ```bash
-# 1. 验证 320x320 经过 Augmentation 后的实际训练 Batch（重点确认 8px 阈值已生效）
+# 1. 验证 320x320 经过 Augmentation 后的实际训练 Batch（确认小脸标注保留且 8px Anchor 有正样本）
 python scripts/check_anchors.py \
     --network mobilenet_v2_0.35 \
     --mode train_aug \
@@ -205,76 +174,35 @@ python scripts/check_anchors.py \
 tmux new -s train_mv2_035
 ```
 
-### 5.1 基线监督训练（实验B首轮，沿用上游默认学习率）
+### 5.1 按三阶段配方训练 B3-B
+
+使用 [train_b3b.py](../scripts/train_b3b.py)，依次训练 B2（250 轮，从头开始）、B3-A（50 轮，QFL + HNM）和 B3-B（50 轮，QFL，关闭 HNM）。两次交接都用上阶段的最佳 EMA。历史最佳轮次分别为 250、38、7。只重训 B3-B 时，指定 **B3-A** 的归档最佳权重，脚本按 SHA-256 校验。
+
+以下命令只预检。正式执行、断点恢复及归档权重启动见[复现手册第 2 节](b3b_reproduction.md)。
 
 ```bash
-mkdir -p ./weights/mv2_035_baseline ./logs
-
-python train.py \
-    --network mobilenet_v2_0.35 \
-    --train-data ./data/widerface/train \
-    --save-dir ./weights/mv2_035_baseline \
-    --batch-size 32 \
-    --num-workers 8 \
-    2>&1 | tee ./logs/train_mv2_035_baseline.log
+python scripts/train_b3b.py --stage b2 --data-root /data/datasets/widerface --runs /workspace/espdl_out/b3b-run-01
 ```
 
-### 5.2 断点续训
-若训练意外中断，利用上游自带的 checkpoint 恢复机制继续训练（根据你修改后的 `train.py` 参数确认 `--resume` 开关）：
+### 5.2 恢复和评估
 
-```bash
-python train.py \
-    --network mobilenet_v2_0.35 \
-    --train-data ./data/widerface/train \
-    --save-dir ./weights/mv2_035_baseline \
-    --batch-size 32 \
-    --resume \
-    2>&1 | tee -a ./logs/train_mv2_035_baseline.log
-```
-
-### 5.3 前期收敛监控与 `pretrain=False` 学习率兜底对照
-因为实验B采用 `pretrain=False` 从头训练窄通道 `DWConv` 网络，前 30~50 Epoch 重点观察：
-1. `loss_loc`、`loss_conf`、`loss_land` 是否稳定下降；
-2. 独立验证集（WIDER FACE Val）的 AP50 增长斜率。
-
-**兜底触发条件**：若 50 Epoch 后 Loss 下降明显偏缓，或 100 Epoch 验证集 AP50 远低于预期，在保持优化器（SGD）、Loss 和网络结构完全不变的前提下，另开独立输出目录执行一组 **`lr=1e-2` + 5 Epoch 线性 Warmup** 对照实验：
-
-```bash
-mkdir -p ./weights/mv2_035_lr1e2
-
-python train.py \
-    --network mobilenet_v2_0.35 \
-    --train-data ./data/widerface/train \
-    --save-dir ./weights/mv2_035_lr1e2 \
-    --batch-size 32 \
-    --learning-rate 1e-2 \
-    --warmup-epochs 5 \
-    --num-workers 8 \
-    2>&1 | tee ./logs/train_mv2_035_lr1e2.log
-```
-
-### 5.4 独立验证集挑选最佳权重
-使用独立验证集（非 120 张业务测试集）完成评估，确定 `best.pth` 与默认置信度阈值：
-
-```bash
-python evaluate_widerface.py \
-    --network mobilenet_v2_0.35 \
-    --weights ./weights/mv2_035_baseline/mobilenet_v2_0.35_best.pth
-```
+- 使用 `train_b3b.py` 时，恢复同一阶段保留原参数并加 `--resume --execute`。入口会校验父权重和配方，传给 `train.py` 的只有 `--resume`，不重复加载初始权重。
+- 内部 AP50 用 [evaluate_widerface.py](../evaluate_widerface.py) 的 `--val-data ./data/widerface/val`。官方 WIDER 评估另用 `--wider-txt --fixed-size 320 --no-upscale` 导出预测，再按官方协议评分。两次均指定相同的 `--network` 和 `--weights`，分别记录。
+- 下节为两个尺寸的导出示例，先设置 `RUNS=/workspace/espdl_out/b3b-run-01`，确保输出文件尚不存在。只复现选定模型时，按[复现手册第 3 节](b3b_reproduction.md)导出 128×96 即可。
 
 ---
 
 ## 6. 静态 ONNX 导出与 9 路一致性校验
 
 ### 6.1 导出 `320x320` 与 `128x96` 两个固定尺寸 ONNX
-在 `scripts/onnx_export.py` 中确认已传入 `export_espdl=True`、`opset_version=18`、`do_constant_folding=True`、`dynamo=False`：
+在 `scripts/onnx_export.py` 中确认已传入 `export_espdl=True`、`opset_version=18`、`do_constant_folding=True`。仅在导出器支持时显式传 `dynamo=False`：
 
 ```bash
 # 导出 320x320 固定尺寸 ONNX
 python scripts/onnx_export.py \
     --network mobilenet_v2_0.35 \
-    --weights ./weights/mv2_035_baseline/mobilenet_v2_0.35_best.pth \
-    --output ./weights/retinaface_mv2_035_320.onnx \
+    --weights "$RUNS/b3b/mobilenet_v2_0.35_best.pth" \
+    --output "$RUNS/retinaface_mv2_035_320.onnx" \
     --height 320 \
     --width 320 \
     --opset 18
@@ -282,8 +210,8 @@ python scripts/onnx_export.py \
 # 导出 128x96 (H=96, W=128) 固定尺寸 ONNX
 python scripts/onnx_export.py \
     --network mobilenet_v2_0.35 \
-    --weights ./weights/mv2_035_baseline/mobilenet_v2_0.35_best.pth \
-    --output ./weights/retinaface_mv2_035_128x96.onnx \
+    --weights "$RUNS/b3b/mobilenet_v2_0.35_best.pth" \
+    --output "$RUNS/retinaface_mv2_035_128x96.onnx" \
     --height 96 \
     --width 128 \
     --opset 18
@@ -295,155 +223,40 @@ python scripts/onnx_export.py \
 # 校验 320x320 ONNX
 python scripts/verify_onnx_9out.py \
     --network mobilenet_v2_0.35 \
-    --weights ./weights/mv2_035_baseline/mobilenet_v2_0.35_best.pth \
-    --onnx ./weights/retinaface_mv2_035_320.onnx \
+    --weights "$RUNS/b3b/mobilenet_v2_0.35_best.pth" \
+    --onnx "$RUNS/retinaface_mv2_035_320.onnx" \
     --height 320 \
     --width 320
 
 # 校验 128x96 ONNX（建议附带一张真实验证图同步验证端到端解码坐标）
 python scripts/verify_onnx_9out.py \
     --network mobilenet_v2_0.35 \
-    --weights ./weights/mv2_035_baseline/mobilenet_v2_0.35_best.pth \
-    --onnx ./weights/retinaface_mv2_035_128x96.onnx \
+    --weights "$RUNS/b3b/mobilenet_v2_0.35_best.pth" \
+    --onnx "$RUNS/retinaface_mv2_035_128x96.onnx" \
     --height 96 \
     --width 128 \
-    --image ./data/widerface/val/images/0--Parade/0_Parade_marchingband_1_20.jpg
+    --image ./data/widerface/val/images/0--Parade/0_Parade_Parade_0_364.jpg --atol 1e-5 --strict-nms
 ```
 
 必须看到 `[ALL PASSED]` 后，才允许进入下一节 ESP-PPQ 量化。
 
 ---
 
-## 7. ESP-PPQ INT8 量化流程（目标：ESP32-S3 / ESP-DL 3.3.14）
+## 7. ESP-PPQ 量化与复现
 
-### 7.1 启动 ESP-PPQ 量化容器
-建议使用独立的 ESP-PPQ 容器（或宿主机专用 Conda/Venv）挂载导出的 ONNX、校准集与输出目录：
+使用独立 CPU 环境和 [quantize_b3b.py](../scripts/quantize_b3b.py)，按[复现手册第 4 节](b3b_reproduction.md)运行。脚本依次校验 256 张原图、执行 MSE、复载原生图、运行 batch=8 TQT，生成 `reproduction.json`。默认模式逐阶段核对 SHA-256，最终必须看到 `identical_espdl=True`。
 
-```bash
-docker run -it --gpus all \
-    --name esp_ppq_quant \
-    -v ~/workspace/retinaface-esp32/retinaface-pytorch/weights:/workspace/onnx:ro \
-    -v ~/workspace/retinaface-esp32/calib_128x96:/workspace/calib:ro \
-    -v ~/workspace/retinaface-esp32/espdl_out:/workspace/espdl_out \
-    <你的_esp_ppq_镜像名> /bin/bash
-```
+通用 [quantize_espdl.py](../scripts/quantize_espdl.py) 用于单项对照，不要用目录排序取图或单帧 `--tqt` 代替选定模型的量化流程。
 
-### 7.2 分步量化消融脚本模板（`quantize_espdl.py`）
-严格遵循 **KL 基线 → Layerwise Equalization → TQT（若支持）→ 逐层误差分析 → 必要时局部 INT16** 的顺序执行：
+## 8. 结果与 CoreS3 回放
 
-```python
-import glob
-import os
-import cv2
-import numpy as np
-import torch
-from torch.utils.data import DataLoader, Dataset
-from esp_ppq.api import espdl_quantize_onnx, get_target_platform
-from esp_ppq.quantization.analyse.layerwise import layerwise_error_analyse
-from esp_ppq.api.setting import QuantizationSettingFactory
+| 核查内容 | 记录 |
+|---|---|
+| 训练内部最佳轮次、官方 WIDER、128×96 FP32 与主机量化对照 | [主机证据](../reports/w8a8_host_20261214.json) |
+| CoreS3 检测曲线、五点识别与恢复证据 | [实板证据](../reports/w8a8_board_20261214.json) |
+| B3-B 选型理由、单核耗时、文件大小与复核命令 | [完整报告](../reports/w8a8_20261214.md) |
 
-
-class CalibDataset(Dataset):
-    """预处理必须与训练及 CoreS3 100% 一致：BGR、减 [104, 117, 123]、不除 255"""
-    def __init__(self, img_dir: str, width: int = 128, height: int = 96, max_imgs: int = 256):
-        self.paths = sorted(glob.glob(os.path.join(img_dir, "*.jpg")))[:max_imgs]
-        self.width = width
-        self.height = height
-        self.mean = np.array([104.0, 117.0, 123.0], dtype=np.float32)
-
-    def __len__(self):
-        return len(self.paths)
-
-    def __getitem__(self, idx):
-        img = cv2.imread(self.paths[idx], cv2.IMREAD_COLOR)
-        img = cv2.resize(img, (self.width, self.height), interpolation=cv2.INTER_LINEAR).astype(np.float32)
-        img -= self.mean
-        img = img.transpose(2, 0, 1)  # HWC -> CHW
-        return torch.from_numpy(img)
-
-
-def run_quantization(
-    onnx_path: str,
-    calib_dir: str,
-    espdl_out: str,
-    use_equalization: bool = False,
-    int16_ops: list = None,
-):
-    dataset = CalibDataset(calib_dir, width=128, height=96, max_imgs=256)
-    dataloader = DataLoader(dataset, batch_size=16, shuffle=False)
-
-    setting = QuantizationSettingFactory.espdl_setting()
-    setting.equalization = use_equalization
-
-    # 仅在逐层误差分析确认必要时，针对最敏感的局部算子开启 INT16
-    if int16_ops:
-        int16_platform = get_target_platform("esp32s3", num_of_bits=16)
-        for op_name in int16_ops:
-            setting.dispatching_table.append(operation=op_name, platform=int16_platform)
-
-    quant_ppq_graph = espdl_quantize_onnx(
-        onnx_import_file=onnx_path,
-        espdl_export_file=espdl_out,
-        calib_dataloader=dataloader,
-        calib_steps=min(32, len(dataloader)),
-        input_shape=[1, 3, 96, 128],
-        target="esp32s3",
-        num_of_bits=8,
-        setting=setting,
-        device="cuda" if torch.cuda.is_available() else "cpu",
-        error_report=True,
-        skip_export=False,
-        export_test_values=True,
-        verbose=1,
-    )
-
-    # 输出逐层 SNR 误差报告，定位分类/BBox/Landmark Head 敏感层
-    reports = layerwise_error_analyse(
-        graph=quant_ppq_graph,
-        running_device="cuda" if torch.cuda.is_available() else "cpu",
-        dataloader=dataloader,
-        collate_fn=lambda x: x.to("cuda" if torch.cuda.is_available() else "cpu"),
-    )
-    return reports
-
-
-if __name__ == "__main__":
-    # 阶段 1：默认 KL 量化基线
-    run_quantization(
-        onnx_path="/workspace/onnx/retinaface_mv2_035_128x96.onnx",
-        calib_dir="/workspace/calib",
-        espdl_out="/workspace/espdl_out/mv2_035_128x96_kl_base.espdl",
-        use_equalization=False,
-    )
-    # 阶段 2：开启 Layerwise Equalization
-    run_quantization(
-        onnx_path="/workspace/onnx/retinaface_mv2_035_128x96.onnx",
-        calib_dir="/workspace/calib",
-        espdl_out="/workspace/espdl_out/mv2_035_128x96_kl_eq.espdl",
-        use_equalization=True,
-    )
-```
-
----
-
-## 8. 5 阶段评估与 CoreS3 真机验收记录表
-
-按顺序填齐下表，确认满足实验B第一目标（命中 $\ge 86/194$、AP50 $\ge 72.09\%$，最多 2 次误检）及五点关键点驱动 **MFN128D** 对齐识别验收：
-
-| 评估阶段 | 输入尺寸 | 精度 | 命中数 (/194) | AP50 | 误检数 ($\le 2$) | MFN128D 对齐识别状态 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1. WIDER FACE 独立验证集 | `320x320` | FP32 | - | _待填_ | - | - |
-| 2. PC 120 张业务测试 | `320x320` | FP32 | _待填_ | _待填_ | _待填_ | - |
-| 3. PC 120 张业务测试 | `128x96` | FP32 | _待填_ | _待填_ | _待填_ | - |
-| 4. ESP-PPQ 量化仿真业务测试 | `128x96` | INT8 | _待填_ | _待填_ | _待填_ | - |
-| 5. CoreS3 真机实测 | `128x96` | INT8 | _待填_ | _待填_ | _待填_ | _待填_ |
-
-### CoreS3 真机资源 Profile 记录项
-- 参数量 / 权重大小 / ONNX 大小 / `.espdl` 文件大小
-- `320x320` MACs / `128x96` MACs
-- CoreS3 实测单帧推理耗时（ms）
-- 峰值 SRAM（KB）/ PSRAM 占用（KB）/ Flash 占用（KB）
-- **专项定位**：SSH 三分支（尤其是 Stride 8 `12x16`）占总推理耗时与峰值 SRAM 的比例
+历史回放使用 ESP-IDF 5.4.4 和 ESP-DL 3.3.13。双模型回放镜像不用于发布；再次上板前需核对当前留机状态并取得授权。
 
 ---
 
@@ -452,7 +265,7 @@ if __name__ == "__main__":
 | 故障现象 | 最可能原因 | 排查与解决 |
 | :--- | :--- | :--- |
 | Docker 训练报错 `Bus error (core dumped)` | 容器默认 `/dev/shm` 仅 64MB | 启动容器时务必加 `--shm-size=16g` 或减小 `--num-workers` |
-| `check_anchors.py` 报告 `8~16px` 人脸数为 0 | `utils/transform.py` 仍残留 `16px` 过滤阈值 | 按方案第 6.1 节改为 `round(16 * img_dim / 640)` |
+| `check_anchors.py` 报告 `8~16px` 人脸数为 0 | 标注或增强后小脸被过滤 | 检查 `scale_min_face_size=False`，按 B2 记录复核小脸监督和裁剪 |
 | `verify_onnx_9out.py` 报存在 `LeakyRelu` | `models/common.py` 仍实例化了 `LeakyReLU(0.0)` | 显式判断 `slope == 0.0` 时改用 `nn.ReLU(inplace=True)` |
 | `verify_onnx_9out.py` 报存在 `Shape/Gather` | FPN 导出分支未切换到 `scale_factor=2` 或未传 `dynamo=False` | 确认 `export_espdl=True` 透传给 FPN 且导出加 `dynamo=False` |
 | INT8 量化后精度骤降或全零输出 | 校准集误做了 RGB 转换或 `/255.0` 归一化 | 核对 `CalibDataset`：必须 BGR、减 `[104, 117, 123]`、不除 `255` |

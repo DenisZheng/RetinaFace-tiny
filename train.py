@@ -70,6 +70,47 @@ def parse_args(argv=None):
         '--resume',
         action='store_true',
         help='Resume model, optimizer and scheduler from the checkpoint in --save-dir.')
+    parser.add_argument(
+        '--init-weights',
+        type=str,
+        default=None,
+        help='Warm-start model and EMA from a state_dict weight file with fresh optimizer and LR schedule.',
+    )
+    parser.add_argument(
+        '--cls-loss',
+        choices=('ce', 'qfl'),
+        default='ce',
+        help='Classification loss type (default: ce; B3-A uses qfl).',
+    )
+    parser.add_argument(
+        '--qfl-beta',
+        type=float,
+        default=2.0,
+        help='Focusing exponent beta for Quality Focal Loss (default: 2.0).',
+    )
+    parser.add_argument(
+        '--no-hnm',
+        action='store_true',
+        help='Disable hard negative mining and train on all non-ignored background anchors (B3-B).',
+    )
+    parser.add_argument(
+        '--bbox-loss',
+        choices=('smooth_l1', 'diou'),
+        default='smooth_l1',
+        help='Bounding-box regression loss (B3-C uses diou).',
+    )
+    parser.add_argument(
+        '--assigner',
+        choices=('fixed', 'atss'),
+        default='fixed',
+        help='Anchor assignment method (B4 uses adaptive ATSS).',
+    )
+    parser.add_argument(
+        '--atss-topk',
+        type=int,
+        default=9,
+        help='Nearest anchor candidates per feature level for ATSS.',
+    )
 
     parser.add_argument(
         '--stop-after-epoch', type=int,
@@ -200,6 +241,12 @@ def main(params):
         raise ValueError("Linear schedule requires 0 <= warmup < epochs and 0 < min LR <= peak LR")
     if schedule == 'multistep' and (params.min_learning_rate is not None or not 0 <= warmup <= min(cfg['milestones'])):
         raise ValueError("Multistep has no min LR and warmup must end before the first milestone")
+    if params.init_weights and params.resume:
+        raise ValueError("--init-weights and --resume cannot be used together")
+    if not math.isfinite(params.qfl_beta) or params.qfl_beta < 0:
+        raise ValueError("qfl-beta must be non-negative and finite")
+    if params.atss_topk <= 0:
+        raise ValueError("atss-topk must be a positive integer")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     save_dir = Path(params.save_dir)
@@ -239,8 +286,29 @@ def main(params):
     print("Data successfully loaded!")
 
     priors = PriorBox(cfg, (cfg['image_size'], cfg['image_size'])).generate_anchors()
-    criterion = MultiBoxLoss(priors, 0.35, 7, cfg['variance'], device=device)
-    model = RetinaFace(cfg={**cfg, 'pretrain': cfg['pretrain'] and not params.resume}).to(device)
+    if params.assigner == 'atss':
+        atss_level_counts = [
+            math.ceil(cfg['image_size'] / step) ** 2 * len(min_sizes)
+            for step, min_sizes in zip(cfg['steps'], cfg['min_sizes'], strict=True)
+        ]
+    else:
+        atss_level_counts = None
+    criterion = MultiBoxLoss(
+        priors, 0.35, 7, cfg['variance'], device=device,
+        cls_loss=params.cls_loss, qfl_beta=params.qfl_beta, use_hnm=not params.no_hnm,
+        bbox_loss=params.bbox_loss, assigner=params.assigner,
+        atss_level_counts=atss_level_counts, atss_topk=params.atss_topk,
+    )
+    model = RetinaFace(
+        cfg={**cfg, 'pretrain': cfg['pretrain'] and not params.resume and not params.init_weights}
+    ).to(device)
+    if params.init_weights:
+        init_path = Path(params.init_weights)
+        if not init_path.is_file():
+            raise FileNotFoundError(f"Init weights not found: {init_path}")
+        init_state = torch.load(init_path, map_location="cpu", weights_only=True)
+        model.load_state_dict(init_state, strict=True)
+        print(f"Warm-start weights loaded: {init_path}")
     scaler = torch.amp.GradScaler("cuda") if experiment_b and device.type == "cuda" else None
     ema = ModelEMA(model) if experiment_b else None
     optimizer = (build_b2_optimizer(model, lr, params.momentum, params.weight_decay) if experiment_b else
@@ -259,6 +327,16 @@ def main(params):
         'amp': scaler is not None, 'train_data': str(Path(params.train_data).resolve()),
         'val_data': str(Path(val_root).resolve()) if val_root else None,
     }
+    if isinstance(schedule_options, dict) and (params.cls_loss != 'ce' or params.no_hnm):
+        schedule_options['cls_loss'] = params.cls_loss
+        schedule_options['qfl_beta'] = float(params.qfl_beta)
+        if params.no_hnm:
+            schedule_options['use_hnm'] = False
+        if params.bbox_loss != 'smooth_l1':
+            schedule_options['bbox_loss'] = params.bbox_loss
+        if params.assigner != 'fixed':
+            schedule_options['assigner'] = params.assigner
+            schedule_options['atss_topk'] = params.atss_topk
 
     start_epoch = 0
     best_ap50 = None
@@ -290,7 +368,10 @@ def main(params):
         raise ValueError(f"Checkpoint already reached {start_epoch} epochs (requested stop: {end_epoch})")
     save_dir.mkdir(parents=True, exist_ok=True)
     if experiment_b:
-        print(f"B2: SGD Nesterov | {schedule} | LR {lr:g} / {min_lr:g} | warmup {warmup} | "
+        cls_desc = f"QFL(beta={params.qfl_beta:g})" if params.cls_loss == 'qfl' else "CE"
+        hnm_desc = "no-HNM" if params.no_hnm else "HNM 7:1"
+        assign_desc = f"ATSS topk={params.atss_topk}" if params.assigner == 'atss' else "fixed IoU"
+        print(f"B2: SGD Nesterov | {cls_desc} | {hnm_desc} | bbox={params.bbox_loss} | assign={assign_desc} | {schedule} | LR {lr:g} / {min_lr:g} | warmup {warmup} | "
               f"EMA on | clip 10 | AMP {scaler is not None} | {len(data_loader)} batches/epoch")
     print("Training started!")
     selected_model = ema.model if ema is not None else model

@@ -1,0 +1,1808 @@
+{
+  "source_audit_sha256": "0cf77cfcec085d4bec8faccfa502514be63b7028618504d894bef47411afd491",
+  "available": 256,
+  "calibration_steps": 32,
+  "event_count_first_32": 32,
+  "test_overlaps": {
+    "name": 0,
+    "jpeg_sha256": 0,
+    "bgr_pixel_sha256": 0
+  },
+  "business_npy_sha256": "7c88146b5ec32fdf82ba55a5bcee4571ac681dca6fae2d85a5443b275b5b79ea",
+  "tensor_pack_first_32_sha256": "91db953d2d95503887e66f78a3c9e0d54a6d50e5426a96b5f44de279794f8106",
+  "tensor_pack_256_sha256": "89b68f19f6a579ed3f3dc7bfc439c869aae0124f7d51584958f889be014a9a0c",
+  "items": [
+    {
+      "source": "0--Parade/0_Parade_Parade_0_364.jpg",
+      "source_sha256": "0240abb8ce2687a4051ff4e34373602da57984dd62bec06b4f21445eadd452d4",
+      "bgr_pixels_sha256": "93f207180a6c08b8a8848097d340539a997baa579f3a1502c3ffcafc1067a448",
+      "bgr_nchw_float32_sha256": "bb79576dd60a03dcae1fa5091f9a522a54407a84ea8cc0839799caa90a883010",
+      "used": true
+    },
+    {
+      "source": "1--Handshaking/1_Handshaking_Handshaking_1_762.jpg",
+      "source_sha256": "1f29d85f0f7bb8e1a61a3323ed5d7c9ecd8ab6b546ac5fe55c7cc0f1a2634979",
+      "bgr_pixels_sha256": "cedf63869756ffbde87cea178b33a98511e5b1f348a53223eff1b54c5f8606b9",
+      "bgr_nchw_float32_sha256": "fdf55482ccf130065aa6e33abe7566795d6a158f44e2acbd208efac972371a8c",
+      "used": true
+    },
+    {
+      "source": "10--People_Marching/10_People_Marching_People_Marching_10_People_Marching_People_Marching_10_447.jpg",
+      "source_sha256": "784b22952f8872bb43d0faf362ae3d4562d98ec6dfdc999caf5bbda6fda12923",
+      "bgr_pixels_sha256": "25442221b2dc1e9da405190787dfecaaa1786a15b460d00abca6fc57816cc031",
+      "bgr_nchw_float32_sha256": "0f0f84958ff8b8504d559fed60605982f243858713b5b3492defee82ecc49002",
+      "used": true
+    },
+    {
+      "source": "11--Meeting/11_Meeting_Meeting_11_Meeting_Meeting_11_250.jpg",
+      "source_sha256": "b67992b6c3cba63221afc2c4d44df33689aeeebc45e9aa36b49bad296e704e21",
+      "bgr_pixels_sha256": "a31602e19f3109d467b00c0f23da2f7756674ebcc782509af2edbc10fa848ce9",
+      "bgr_nchw_float32_sha256": "bb4bc933051009e8280d22b089a048da699cf402cc38298af42dd81b81f13934",
+      "used": true
+    },
+    {
+      "source": "12--Group/12_Group_Large_Group_12_Group_Large_Group_12_72.jpg",
+      "source_sha256": "9fd98547406a01f038e4f3575338afc16d2e0b30e6cbc8a406c3ab7703ecd943",
+      "bgr_pixels_sha256": "bb5597ca0ace59bceb071ea16028d38a706ad5b8f07cc0000e7958646b5e99e8",
+      "bgr_nchw_float32_sha256": "a2d3d7b3670d4c4a947f5d21d8fd77cbd038e63b87e4eafaceaff33de85010af",
+      "used": true
+    },
+    {
+      "source": "13--Interview/13_Interview_Interview_Sequences_13_859.jpg",
+      "source_sha256": "fb7cbc9ec3e27dfbef36be4b470a6703fcb32fd6d96e68321538f9c94222c8d8",
+      "bgr_pixels_sha256": "cfeab54ae41442af9bce7698f121270c5acd47707a0bf01280723b564d34cc57",
+      "bgr_nchw_float32_sha256": "a9754bc657120eed0a5da8e8fe97260a48e7906b26f9819ace13ef846e1debc5",
+      "used": true
+    },
+    {
+      "source": "14--Traffic/14_Traffic_Traffic_14_504.jpg",
+      "source_sha256": "5cc1006dc3dfacff87cc95ebbdf19ea077fa210d14fcd57824a35ec6a98f5d22",
+      "bgr_pixels_sha256": "56a165ea2c8efb40c3a5527756f046d6b564e130d398ce7b8b88a358988d11fc",
+      "bgr_nchw_float32_sha256": "f9938902fdc5769c26b23a50692beb980618855634a5ad120262ea1fde30b22a",
+      "used": true
+    },
+    {
+      "source": "15--Stock_Market/15_Stock_Market_Stock_Market_15_483.jpg",
+      "source_sha256": "efef16c71c3e3a246fcff04f9cf8839edb22fbbecb0e8e26a8321606bf511da0",
+      "bgr_pixels_sha256": "7445a6d8db325f5b8877737ae3086300039da66244be4392a0e65ec41b2db7d6",
+      "bgr_nchw_float32_sha256": "661a63ec244852aab1d66c5bd2dc7960097307828a0235b69392bc19036aa819",
+      "used": true
+    },
+    {
+      "source": "16--Award_Ceremony/16_Award_Ceremony_Awards_Ceremony_16_84.jpg",
+      "source_sha256": "3bcea6df9f3a71849aeef13840985c4b3fb99abe2b81afe76e6b2dfb28247a9b",
+      "bgr_pixels_sha256": "953f27c8564398894780a8f052ecd4630f792644ffdf98c50f3055305cf4a23a",
+      "bgr_nchw_float32_sha256": "ef606459d0781db8f40049d34bebff49c8c4e7035cd51476ac9254fdc03c6faf",
+      "used": true
+    },
+    {
+      "source": "17--Ceremony/17_Ceremony_Ceremony_17_818.jpg",
+      "source_sha256": "cf8b9972b492d701b579858f237fa4ac5b8329a6a7050b7cf156eebfd0b6e16b",
+      "bgr_pixels_sha256": "b9a63b672ffc6632d0a3a3c699c85f07c8404f78ad012035e49b335941389314",
+      "bgr_nchw_float32_sha256": "4a97b3d48fc8121d0b095c1432f54772035c863afa3f73dad8380a98fa469d7b",
+      "used": true
+    },
+    {
+      "source": "18--Concerts/18_Concerts_Concerts_18_102.jpg",
+      "source_sha256": "00dd333c2054bb0e2b936b213ca7789d36c2b0ef2f23da13db13645268445f30",
+      "bgr_pixels_sha256": "4ba82f33e1d1d85e0a3c7a685d6a6e83f427c549767d29986acbf9163f360ef8",
+      "bgr_nchw_float32_sha256": "0836590c30481ad3a6a894325c57d472d91d63c9c9e7b1441aaee66098ef9953",
+      "used": true
+    },
+    {
+      "source": "19--Couple/19_Couple_Couple_19_743.jpg",
+      "source_sha256": "d2735a4a3eb65563529fe9aae56b3c70bb4295fa46377ee458b522592ab125a8",
+      "bgr_pixels_sha256": "f31d165f4517841e96b5e517fb5416fb092f111b25299a7b87f261ffe3082c1c",
+      "bgr_nchw_float32_sha256": "6167fbe84f61bc4cd54ea872b90d0a047aca62b9cf37d27603978c6ed9a7276f",
+      "used": true
+    },
+    {
+      "source": "2--Demonstration/2_Demonstration_Demonstration_Or_Protest_2_54.jpg",
+      "source_sha256": "b6501aca183ce9f5950a3b2e9e1f76f64412f9c2a5fc399f4c911de1066ce587",
+      "bgr_pixels_sha256": "61a5b130f47b6b3e2ae3dfc091c7cf4f9d5db5d3eb1cb7f7e6651ffc490e42d2",
+      "bgr_nchw_float32_sha256": "2e5f30ef988d7924e14d57872073e65f64105f1709a76fcfb029ea29322d46f7",
+      "used": true
+    },
+    {
+      "source": "20--Family_Group/20_Family_Group_Family_Group_20_648.jpg",
+      "source_sha256": "9d9905f9590a290479e934e4706e8e1f39fab102d31ec865d29c489e137ca6be",
+      "bgr_pixels_sha256": "fe1c5ab4e79f4c8d57492f9cba65b32bb6bd52246e167f3dbaefab57f6a6ca0f",
+      "bgr_nchw_float32_sha256": "c4372f92acab2aafa3a0da1d8b141b5f24e3054e470d376b6a3aa02919e7092f",
+      "used": true
+    },
+    {
+      "source": "21--Festival/21_Festival_Festival_21_585.jpg",
+      "source_sha256": "0e41977906d2963ce54ce4d3671af785f280982c07a3ecd72d5dc19e7da2f40a",
+      "bgr_pixels_sha256": "8dc0f17ba4295567e37ca9d63f32c31038d574a11a2a2a4408867faec90a4866",
+      "bgr_nchw_float32_sha256": "306f3e9fad6f25a841f8fea53c216dfd884285af863e354e9ba421f673afbabf",
+      "used": true
+    },
+    {
+      "source": "22--Picnic/22_Picnic_Picnic_22_140.jpg",
+      "source_sha256": "23f1f404c3548a4926b704906f036c591968a2c130299f644d4fbc130d6019ab",
+      "bgr_pixels_sha256": "d4ef1f86b2e765d16f838a7a8773af737bc416362d9c00cec3f94e98dadd9b24",
+      "bgr_nchw_float32_sha256": "cfacc9bf43a54ac3a6ac4621c20fab8f8a90d980597b2d1907067de3171a80ba",
+      "used": true
+    },
+    {
+      "source": "23--Shoppers/23_Shoppers_Shoppers_23_571.jpg",
+      "source_sha256": "b322a58aece781e97b828e3d6820dbdbfb0c93fa4b7fcc7db937d5a94b62c091",
+      "bgr_pixels_sha256": "ba008ff6bb6467853ce1e94be491c6f43b7b7c40c0b5279164eabcfcfbe5227b",
+      "bgr_nchw_float32_sha256": "3448835eecd6ac43667f76e1c97bc39b8a64d05882112014550b9a605b50f2a4",
+      "used": true
+    },
+    {
+      "source": "24--Soldier_Firing/24_Soldier_Firing_Soldier_Firing_24_405.jpg",
+      "source_sha256": "f24581e5baaff5338a21f2b9953ec5524b85709d092ccfa66ffa6a7d37036438",
+      "bgr_pixels_sha256": "e695ec7ae29140c75fde250ec06eab5cae3d3fe24f413e36e4996b8d68efdcc7",
+      "bgr_nchw_float32_sha256": "1b6e4d6b6989baa4d010ff80e071b7c938ab31cd349e7e2006f5fbd06da4d385",
+      "used": true
+    },
+    {
+      "source": "25--Soldier_Patrol/25_Soldier_Patrol_Soldier_Patrol_25_1029.jpg",
+      "source_sha256": "d02e8070b470fac9a5c1f9232f6491609df9976d03fa67cfa9bb4517e90607e2",
+      "bgr_pixels_sha256": "65882b0c3b46cb9ef27254b5f98834a3e4d7c24adf72ab8600a8afc83b63a6fc",
+      "bgr_nchw_float32_sha256": "e64a327f96376a7cf43718643af65a80d66e4141b8e9166b94e9432bff61b329",
+      "used": true
+    },
+    {
+      "source": "26--Soldier_Drilling/26_Soldier_Drilling_Soldiers_Drilling_26_259.jpg",
+      "source_sha256": "03e56d9a4e842240e62b80a667589700150214d4bfe7d0f4c812e96f04dc7ff6",
+      "bgr_pixels_sha256": "415fa2b9b2b1019a9e88bc50a5102bfb1b710b1aefc261b3e93317418fdb6a09",
+      "bgr_nchw_float32_sha256": "64569652475976e23b111289ea55a085a1b7b27771e093362fc7376d88456e88",
+      "used": true
+    },
+    {
+      "source": "27--Spa/27_Spa_Spa_27_512.jpg",
+      "source_sha256": "6d6bd69d92235401da7491b5db47a60fe5bd8a970457644b5434d672cccc34eb",
+      "bgr_pixels_sha256": "c9d149ff3b0610f560e10c60cfe5158eb111ee11ea14432eeb190bfeb817b969",
+      "bgr_nchw_float32_sha256": "5a9359d64784eca25a1bcb688ae3c9ef4f0baaa7f6441dd9b9f6041de066e939",
+      "used": true
+    },
+    {
+      "source": "28--Sports_Fan/28_Sports_Fan_Sports_Fan_28_751.jpg",
+      "source_sha256": "e9186ed546469d54f6e81129e28960732de84ce363a9d4aa48b88a2c70e888b5",
+      "bgr_pixels_sha256": "67dbeb48eff29f296a55b8eed0cf852a37b33e3a141b66bf63bdb4db0baf2a6b",
+      "bgr_nchw_float32_sha256": "10646ebe10953028cf6afeec6d8d21bf1855a89ad04504c80b355d3bd8f11c61",
+      "used": true
+    },
+    {
+      "source": "29--Students_Schoolkids/29_Students_Schoolkids_Students_Schoolkids_29_624.jpg",
+      "source_sha256": "d5eddf39a7cf8363378b6747a92ecda3bcf686877781dcac766968fb09f5d2dc",
+      "bgr_pixels_sha256": "6bed5268328a5d6c10aedd804e6cfb55072bec880f837e0db17385e5f2010dfc",
+      "bgr_nchw_float32_sha256": "5ffe5a341c38e645cfd9db2a5a8717d243777cea889534214ce0518460863d6a",
+      "used": true
+    },
+    {
+      "source": "3--Riot/3_Riot_Riot_3_306.jpg",
+      "source_sha256": "64976742a2e08777e972b5d315ce534181d9407e9f503e8a874f0acb5239f55f",
+      "bgr_pixels_sha256": "9238bb7633b92268ff69e8a2efb9062963eaf266715b5d7b087cb4f6ed6f3047",
+      "bgr_nchw_float32_sha256": "b64d9c948b04fe8b99c56d22c03b32e2c66aead654bca7743452275210b1c7be",
+      "used": true
+    },
+    {
+      "source": "30--Surgeons/30_Surgeons_Surgeons_30_256.jpg",
+      "source_sha256": "ee0ee078c4a25764a8447210d6835695568629b34ce7930fcdecac26873383b8",
+      "bgr_pixels_sha256": "028b561e610207f4b96e45edb525ad93ae93d7722eefdd4454dc7c43b6bc1285",
+      "bgr_nchw_float32_sha256": "3a407dba53afa7a9981ff807478b88aa90eacd4c92434e3154a551e2b3a6558e",
+      "used": true
+    },
+    {
+      "source": "31--Waiter_Waitress/31_Waiter_Waitress_Waiter_Waitress_31_93.jpg",
+      "source_sha256": "6b18e40e4baab281b2364d4c342d1941946e4283d8ca07c09f54b9fff6899ba9",
+      "bgr_pixels_sha256": "4c4501d60c5a7f076a7886038113a77ac54af4da6532c457f8c1e401e39ea5b5",
+      "bgr_nchw_float32_sha256": "a9b722492bd900f8decfd635b40211ed003b21eac9c3a31e51a12177b66b75ca",
+      "used": true
+    },
+    {
+      "source": "32--Worker_Laborer/32_Worker_Laborer_Worker_Laborer_32_101.jpg",
+      "source_sha256": "b6a73760a84707a5c9df7d81e7509effa9afc5a54e601a0b5c3667f9aa852cd0",
+      "bgr_pixels_sha256": "06aa838c6040bd72362ca2bbdf245a13a87bbde2b1fc95fb3b9419547de9747d",
+      "bgr_nchw_float32_sha256": "471a7e143724e963c27404ac7036e7cd18c0778b31b304ce1530988d86125753",
+      "used": true
+    },
+    {
+      "source": "33--Running/33_Running_Running_33_332.jpg",
+      "source_sha256": "da3e4466152f89eb196b8f7ef81b868bbda5c456f20fab35de73b3c9a34a490a",
+      "bgr_pixels_sha256": "ba494196b018ab54d011c4374852239096bb378f126449d18bb06a24140b85f1",
+      "bgr_nchw_float32_sha256": "96e1e451a4dd107b4d06a48c00f563e66b0b574316f5b819f1c6781d42d0b6d7",
+      "used": true
+    },
+    {
+      "source": "34--Baseball/34_Baseball_Baseball_34_560.jpg",
+      "source_sha256": "d9ae2b160da72970d31ab79db10aea71d04cc516a9c1af5ab753df7bdec30861",
+      "bgr_pixels_sha256": "ffdb4cd2fe28a5c19d9e7e33ccf645ece0c97007aea17fad2f5a1f6c980a5e9f",
+      "bgr_nchw_float32_sha256": "442af8bb32491dd7cc3e262dd202f50a3e8763499698fd07a0b16774dc9418ec",
+      "used": true
+    },
+    {
+      "source": "35--Basketball/35_Basketball_playingbasketball_35_782.jpg",
+      "source_sha256": "a20403ba6a64b9a3840614f756b8f75d9aa81b65d2957db5a2684afb9b124d3c",
+      "bgr_pixels_sha256": "c5c57562f0f2364e54e17b71f45e9407ac082e67aab9caf5470095ef7b90b991",
+      "bgr_nchw_float32_sha256": "de33ccdb173c5d5d6e6907b0bbc8fcdc62339e053e0f11506bb1138ddd65af5e",
+      "used": true
+    },
+    {
+      "source": "36--Football/36_Football_americanfootball_ball_36_1021.jpg",
+      "source_sha256": "35d1c2494e0ab31234a740432d843252543855fa18037c1be96ec17b984529af",
+      "bgr_pixels_sha256": "5bec245dee24a67c52faee3c5a8794ed2294f452212514d8c0468935dc074a36",
+      "bgr_nchw_float32_sha256": "aa55589f80096e548a6f36f0565abd13ab3804deea6b18ba84e6e5e258903577",
+      "used": true
+    },
+    {
+      "source": "37--Soccer/37_Soccer_soccer_ball_37_851.jpg",
+      "source_sha256": "fee6f3eb0a6cba7b35ddd06a1d66bf22ed07b5e6dc1c91c791d98f362823fe58",
+      "bgr_pixels_sha256": "0a6d2cfb2d88bfdb47ed435c8155df2d047b774d2338bb0379747dc4706dd836",
+      "bgr_nchw_float32_sha256": "9881b7830e2177d3d4e50f3fb895548ac1edea004173b88462e3d3d984717244",
+      "used": true
+    },
+    {
+      "source": "38--Tennis/38_Tennis_Tennis_38_142.jpg",
+      "source_sha256": "0b57aea35d8497e42d09d9594d9b7fbf972e2abf3453f5e5d9b587cd0c27a8e8",
+      "bgr_pixels_sha256": "e140bf378ced0dd8ef8ee07b77745c589d2abf33bb44b3cbbc70edc760596435",
+      "bgr_nchw_float32_sha256": "032f40d3f969725cbc7042ee2df8af5982761559569f3868d6a7720772df68ea",
+      "used": false
+    },
+    {
+      "source": "39--Ice_Skating/39_Ice_Skating_iceskiing_39_668.jpg",
+      "source_sha256": "cf8353a0ad4bff254ef8dd4a5f698b96ebe2f90e55a95d9df541ab9b02b83dd6",
+      "bgr_pixels_sha256": "d50497d5610e33372be91abdc7d370063044c2b19955ed692f34b151ab567470",
+      "bgr_nchw_float32_sha256": "f11a76877556b46dedeca65151a752a35739cf6b80fae57b2ca83454aa8880de",
+      "used": false
+    },
+    {
+      "source": "4--Dancing/4_Dancing_Dancing_4_84.jpg",
+      "source_sha256": "64b585435dc6855c6128d41f95d02fa6cd0103dc50f29adbfa9de9fbce5af37f",
+      "bgr_pixels_sha256": "8477f4bcc25e03a8bcd3b8577dd4f060df2ea0c4ec3d903d782534df8b2dd303",
+      "bgr_nchw_float32_sha256": "59dd8554bc68c5b63856a18dc1d5ad74d2795972eb8b8bb88b2d645b758f9ffc",
+      "used": false
+    },
+    {
+      "source": "40--Gymnastics/40_Gymnastics_Gymnastics_40_175.jpg",
+      "source_sha256": "5d59a2a61ec68cc21197104d2267a2cd7a7820f2a7e1a04b238d0331158b3c23",
+      "bgr_pixels_sha256": "20b91e3c7c0e04b42875baca79b9dfd89a3d3aca86f6761f3bdd79878fb05e83",
+      "bgr_nchw_float32_sha256": "787cf4153f208c959ed0f47f091917d3f9662d3205349b421d7d81379c42bf53",
+      "used": false
+    },
+    {
+      "source": "41--Swimming/41_Swimming_Swimming_41_822.jpg",
+      "source_sha256": "81898e573d746c59b4aa2a94e68e602a143a8ddfa2d6b0da898f039b04baaaa1",
+      "bgr_pixels_sha256": "8c83d4db42780e35bb264b9f321155815f0f2a894e597a83534c3c6b51bbcc58",
+      "bgr_nchw_float32_sha256": "e9c9c34f4098da4f2e60a2160eb71c660d0df4549faa682947532c17161f1e8e",
+      "used": false
+    },
+    {
+      "source": "42--Car_Racing/42_Car_Racing_Nascar_42_440.jpg",
+      "source_sha256": "72f036fa6b2eb4132f573dd05993117cad3feba133e168f5beec11033e363185",
+      "bgr_pixels_sha256": "27c57740e8a76cea0c7b5d31f1044aeaa8060c5dde9da9229d8dd9ee192c30a9",
+      "bgr_nchw_float32_sha256": "ac33d548e995e30f5d313fc1c4e02c9661a78f3f4f8984faba2cd0ab99628d32",
+      "used": false
+    },
+    {
+      "source": "43--Row_Boat/43_Row_Boat_Rowboat_43_106.jpg",
+      "source_sha256": "074dbc27219c27eb12cf8000b14394bcc05f0ce74d33b71830cd6942ec37ad89",
+      "bgr_pixels_sha256": "34efe20a66687bd9f8b42689f5ee8a335bbd52dd2325a16b443dd5ec0be0e4ef",
+      "bgr_nchw_float32_sha256": "ff0ae74cbf0c0195ade1aba591f36abe480290c2fc5578ddaf7f156432ad22e5",
+      "used": false
+    },
+    {
+      "source": "44--Aerobics/44_Aerobics_Aerobics_44_167.jpg",
+      "source_sha256": "54019f39a219d3b32283f2737a7ac04fb843463cace6a14dbfa4e1f6614b579a",
+      "bgr_pixels_sha256": "6f535aec24db68411d741964e4e9d1ea65f014de639d087938685f409e2b3359",
+      "bgr_nchw_float32_sha256": "c1568168184da7aaa2687e746b9bc11257b739d2de6b58a5c071fe21aa7ae7ff",
+      "used": false
+    },
+    {
+      "source": "45--Balloonist/45_Balloonist_Balloonist_45_769.jpg",
+      "source_sha256": "9125f2eef7c416bebac8a62b878c1dcba59170b2f9753b67cb8691d968b4c1fc",
+      "bgr_pixels_sha256": "019fa03fd670971673b3c649303dcad86c7069062bad778f310fcf99e59104dd",
+      "bgr_nchw_float32_sha256": "de8179a25f52c6ce9754c549afc1abcd6c7a86b57848a2b5689cd480019c3a44",
+      "used": false
+    },
+    {
+      "source": "46--Jockey/46_Jockey_Jockey_46_202.jpg",
+      "source_sha256": "a808ee3b4d65d00a32ac01da055428fc0ac4fbd442a06abb79ee065aeed663e7",
+      "bgr_pixels_sha256": "df8dc39209ce848e62ad36c0dbb796c658d64af4207f0b538e31a5a614bafb97",
+      "bgr_nchw_float32_sha256": "59c590717d1c8d73f19d64514d74ae7835eb0a3f62d88f463de861b96a6d33ea",
+      "used": false
+    },
+    {
+      "source": "47--Matador_Bullfighter/47_Matador_Bullfighter_matadorbullfighting_47_561.jpg",
+      "source_sha256": "37ed7d0063d2d0309555c8f3fabc33ecb782ed6f3501fde77e728212467ff888",
+      "bgr_pixels_sha256": "6c6776a2c78141852a0bb07de16724f4d2d05ff75c4f672f7cd2f321425fb095",
+      "bgr_nchw_float32_sha256": "fab298356e388aa8101ae8a0cfff70412277773ea453e93a7f0b9f09b1a268e2",
+      "used": false
+    },
+    {
+      "source": "48--Parachutist_Paratrooper/48_Parachutist_Paratrooper_Parachutist_Paratrooper_48_656.jpg",
+      "source_sha256": "aefa651daed36d4f3bce5c3abbf3d56c662533873b5fc687f463853efde56760",
+      "bgr_pixels_sha256": "47c35f35823928fd9a3e1e9e2a09f910a54401616a5c62218ff0d6c4b0675e28",
+      "bgr_nchw_float32_sha256": "f5ff3684fb30f39d1d4daaa6a4fbc5bbe69cf064fa2d73147ac666a564dd6d4e",
+      "used": false
+    },
+    {
+      "source": "49--Greeting/49_Greeting_peoplegreeting_49_783.jpg",
+      "source_sha256": "50a1d2a3080b3dd89326fe457dd06e29a1bc348ebb3c2b3f78d90b4d0eafaf20",
+      "bgr_pixels_sha256": "42a5e07eca59cfe2bcff251fb63f8b5327a40e3bebe05a6f9d9ecf69582ea78f",
+      "bgr_nchw_float32_sha256": "9ad56782e96046bd95cf80df82b078279af13f298a75550938ef4c2f20700067",
+      "used": false
+    },
+    {
+      "source": "5--Car_Accident/5_Car_Accident_Accident_5_243.jpg",
+      "source_sha256": "768737f6db1747db80f8442f33c53d2ab173b03ae9ef861470d3fe8f5d71bb1f",
+      "bgr_pixels_sha256": "5324bd5ee1211102c240ede49c2387e05c62e4d3f6cd889b51d538af98b20a42",
+      "bgr_nchw_float32_sha256": "12c9c20ece676c841ce9494a06ad52bb45dd2393fe65ffc7e66ce904caf1a2a3",
+      "used": false
+    },
+    {
+      "source": "50--Celebration_Or_Party/50_Celebration_Or_Party_birthdayparty_50_43.jpg",
+      "source_sha256": "a420afbae608a4f79b8059d0dc551e4da0d7df146bd767291b31609104567c86",
+      "bgr_pixels_sha256": "ca7f6879d4b9d6d467c108926ea9dff1e0a65e8a7b4470456ba6f9a1687962c2",
+      "bgr_nchw_float32_sha256": "501b1a71907e4664ad6877732b305d3064470d3ce1d6e2d7b9717d326e815e5b",
+      "used": false
+    },
+    {
+      "source": "51--Dresses/51_Dresses_wearingdress_51_727.jpg",
+      "source_sha256": "f6d58c3b4d24c47f19806055a60e45bea6ea43372fc1f0a85479d31f341f0bc8",
+      "bgr_pixels_sha256": "1cca8c1e40549b4accb125a4d303eb05ce51fd876ed18658c037bd2529437ea5",
+      "bgr_nchw_float32_sha256": "6a04d4bd6ca77ac066e06f1d9c0679652d5315080d433d46d6db593a98801bd8",
+      "used": false
+    },
+    {
+      "source": "52--Photographers/52_Photographers_photographertakingphoto_52_755.jpg",
+      "source_sha256": "eca1f2a9d2d67561fa463678131f3babb5b0f46d73f6169d21ccf154b9c0487b",
+      "bgr_pixels_sha256": "670d714c5a4a7ab4a68c31e6ab6749e330b35fffdf257b6d06bae3ce68b6b360",
+      "bgr_nchw_float32_sha256": "11b8c858db5a19af74a3724fb1af830de12db64fb0dbfc64e7cd776d58dedd15",
+      "used": false
+    },
+    {
+      "source": "53--Raid/53_Raid_policeraid_53_256.jpg",
+      "source_sha256": "5f5b5d1b349e40379496290a979dc635c9f4ff54a4d95c9022ff8d2c5c29d4c8",
+      "bgr_pixels_sha256": "636e6189b1b83d55facf241f5d8a09389edfdc78f79e7693c974453a7cb1ad3c",
+      "bgr_nchw_float32_sha256": "0d5af1ce20290ebe32b60c87ca6e08d41ef6d849d2dd6b5cb8dcd875574f3132",
+      "used": false
+    },
+    {
+      "source": "54--Rescue/54_Rescue_firemanrescue_54_789.jpg",
+      "source_sha256": "554b32065f76bb53c2a57a2a6b88014aab0c0c69dd7f46edf6ac9768f90994a1",
+      "bgr_pixels_sha256": "eee36afbca88a47a6a4a3a9b341611346c15a42bffa8ee6807ff9feb3502ad8d",
+      "bgr_nchw_float32_sha256": "68595025f6bb5b48ff07212168a6164ea0d17ef7379c0ade9c2a8339933636b2",
+      "used": false
+    },
+    {
+      "source": "55--Sports_Coach_Trainer/55_Sports_Coach_Trainer_sportcoaching_55_263.jpg",
+      "source_sha256": "cfad93e01f2d228ab90b587b09c3b9b32b2be0fe4f50619c5a6e0d9932769104",
+      "bgr_pixels_sha256": "a84a9adf96630dac30193015bbab1195384ed7e3d8a50fb1c732641f77b6a81c",
+      "bgr_nchw_float32_sha256": "73e14620b4532646eb316db8d1d32fbc199cc930656e590f1f4ec7d0559609cd",
+      "used": false
+    },
+    {
+      "source": "56--Voter/56_Voter_peoplevoting_56_350.jpg",
+      "source_sha256": "5bd3a999dd98c7d919e37d943152ca1615cc20d4cf007985fd0c46546c02b210",
+      "bgr_pixels_sha256": "fb2c455ec965e3fdce09def6a668f63272bbdfd7c5baf537b263d66be07b93b1",
+      "bgr_nchw_float32_sha256": "7a4971422480e7f538c4ed48f007592f3625cbd8b653d4b1ac7d90168f88d4e7",
+      "used": false
+    },
+    {
+      "source": "57--Angler/57_Angler_peoplefishing_57_251.jpg",
+      "source_sha256": "9ca20ca55dc2595a4cf69f19be5a6b4190546a8c2b0f84a0cf643c7aa5ae4a3a",
+      "bgr_pixels_sha256": "3438f17f59e0a693bca3f0383696c36f651d24e21405145de0d0e80673fe8a6a",
+      "bgr_nchw_float32_sha256": "45b54191aad0e04df17bb34396649fae67a088d2b3e1f46ee1dae9b6fc9a9e98",
+      "used": false
+    },
+    {
+      "source": "58--Hockey/58_Hockey_icehockey_puck_58_493.jpg",
+      "source_sha256": "773bda8f6132905df2e3b12aaed1beab180cf4513807f07320e3cbdf87988daf",
+      "bgr_pixels_sha256": "e7ed7719e4689cb9c118f3b06f2cd54cf4d065d45f150bb9cd712c226cd9c410",
+      "bgr_nchw_float32_sha256": "51a6f2e4118d54b43041fa62a152064e249b29b85a0447165e5b0dc06bdfef97",
+      "used": false
+    },
+    {
+      "source": "59--people--driving--car/59_peopledrivingcar_peopledrivingcar_59_34.jpg",
+      "source_sha256": "71888e18f87d8a62beb65c88a33ad5fb96ada22e66a134c8d027553d1cfaf368",
+      "bgr_pixels_sha256": "611c6d764a23ebfe57308a46c56afebf0af9b8dd09011347985fae3bbe491720",
+      "bgr_nchw_float32_sha256": "91d34026161f7d10d7f8edbaaebcee09d33516ea2e5b82849b6a584bff0b1783",
+      "used": false
+    },
+    {
+      "source": "6--Funeral/6_Funeral_Funeral_6_128.jpg",
+      "source_sha256": "5fdbfd3bd8204aed9bb5cfb9f95c9ef5943da4ddb0fafebc3bf134c3fee53677",
+      "bgr_pixels_sha256": "ee6003469a2983f951116d10b024449d974705af5457d6cb76c86e2521888f08",
+      "bgr_nchw_float32_sha256": "7a9e87579af0881d889e99d02663f3c0c9e518a81424419012125e8e512e4d6d",
+      "used": false
+    },
+    {
+      "source": "61--Street_Battle/61_Street_Battle_streetfight_61_211.jpg",
+      "source_sha256": "e42eaef2e672fb0cb127777e070e05f3edce281c49bdf2b9df4127380ca52bc0",
+      "bgr_pixels_sha256": "ef260048113f4d8cc95975ee11b87ffc4fb06647893a7ca1769a616ce279d5b9",
+      "bgr_nchw_float32_sha256": "59375207c305ae814d51f5fe66bb23730e4caa2331ce037cec984d423e19d6aa",
+      "used": false
+    },
+    {
+      "source": "7--Cheering/7_Cheering_Cheering_7_530.jpg",
+      "source_sha256": "58f6f6d62f8c3e0ce7283eaf8d2ed7e159189ca57bc5529666e882b931f93eed",
+      "bgr_pixels_sha256": "b72971d6077d87c495444d09fc76a11a79889ca8bea388bc166f9d288fa58bd9",
+      "bgr_nchw_float32_sha256": "fa1ec61cc34c79b4bee8e2a3b338c5369e3ba434657f6a086a8e9a6fd4ad5738",
+      "used": false
+    },
+    {
+      "source": "8--Election_Campain/8_Election_Campain_Election_Campaign_8_412.jpg",
+      "source_sha256": "d6056129e44f3d27f7f32d4073e489fd05e97003a4d301f54e07f0adbf3e0714",
+      "bgr_pixels_sha256": "db9c0d79cba2390753d41790ce5e1734dcb97f0c70a8272c278e9cd71061cf28",
+      "bgr_nchw_float32_sha256": "1b2fb6b35fc6bc5531ca6222b513ed04d4b5b345ab00d4c90778c3e35c8587ce",
+      "used": false
+    },
+    {
+      "source": "9--Press_Conference/9_Press_Conference_Press_Conference_9_784.jpg",
+      "source_sha256": "65b63f50096a02af5ad97ce10a809a1767479f0f2ea2f080769fc5e0e3dd0195",
+      "bgr_pixels_sha256": "cc5d4838773a7246b5cd284a26d37681a2408819a51f9ba7473ba196ec1846df",
+      "bgr_nchw_float32_sha256": "72814f47bce535e4ad3c5e0d63169e6b2c2257387d6180ae2c8b0a104e2e44c9",
+      "used": false
+    },
+    {
+      "source": "0--Parade/0_Parade_marchingband_1_653.jpg",
+      "source_sha256": "127d60904611778a59be2a08e18e174698aa2cfb2cf399191835b5f61d5086f2",
+      "bgr_pixels_sha256": "ee632c8abd7f9239fa032e93218ea6c2f4176cd243bab15181dfd18de3a741bc",
+      "bgr_nchw_float32_sha256": "ddb86a3739595ae3f9ba587a7fed358ac3a2f653c05eb571bd0d0ea6a75fb0fd",
+      "used": false
+    },
+    {
+      "source": "1--Handshaking/1_Handshaking_Handshaking_1_664.jpg",
+      "source_sha256": "a86628a0aba4a6b28bb530b0efe9740d7839786867ae862fa6d7e235f31dfd07",
+      "bgr_pixels_sha256": "07cac234b0d1f071cd0d614a23ecf333f2b6c70d1ce70109c66ca83925297759",
+      "bgr_nchw_float32_sha256": "5f9126fe55d546cbd4336345f7b3d8ab9ab5830f6942a63317d16b2e3096cd39",
+      "used": false
+    },
+    {
+      "source": "10--People_Marching/10_People_Marching_People_Marching_2_498.jpg",
+      "source_sha256": "b0f6cab0a3dce4712e48fc099aa6c6bc28c9fd7eb66a43216e8ad0dbd5e4c79e",
+      "bgr_pixels_sha256": "8eb9d3d46f67985211509092f2d10208955c8663cd30c2024f9568fc5026b346",
+      "bgr_nchw_float32_sha256": "9fbd81df61feac1a428ef60d622260601c743a9d2b5bf6b4cef372655d368846",
+      "used": false
+    },
+    {
+      "source": "11--Meeting/11_Meeting_Meeting_11_Meeting_Meeting_11_644.jpg",
+      "source_sha256": "264bedd41da21ceef5b5f56c054f908f522696fa259cfb49960d2a66813aa376",
+      "bgr_pixels_sha256": "1791a6d475c047b6d2a94347c69c59c3a9ceebc977431dd1c710d9196f22295b",
+      "bgr_nchw_float32_sha256": "1a7bbe91fc2bcc1117004aeb78233e661cfb3e01cc27f2b1028978e5bde58bce",
+      "used": false
+    },
+    {
+      "source": "12--Group/12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_504.jpg",
+      "source_sha256": "8d9ed01d9e3eb4b0f9ea01e34b8b09b6d0c04f119263e14b54680b1643c4383a",
+      "bgr_pixels_sha256": "9b064cbfc95ec1f3bc0f905692730f280f33064201d62ce9d39bd95628e55104",
+      "bgr_nchw_float32_sha256": "93102901df922fe06afa3341da8bf4619c1f3d5923d37a731ee7ddb4fa06655a",
+      "used": false
+    },
+    {
+      "source": "13--Interview/13_Interview_Interview_Sequences_13_495.jpg",
+      "source_sha256": "6ce923b1236866b83d682c1f4cc6a44e98ea1ab05be6763b145aafe88bfbf29d",
+      "bgr_pixels_sha256": "a7808244ddb5aad9ffe46672fe404c32c7817e1e622b7fb2db34cb11cccccbb9",
+      "bgr_nchw_float32_sha256": "00fa67559668ccd4eda0b2f1298d41efb23ab95265e11394ca612dcdb575d863",
+      "used": false
+    },
+    {
+      "source": "14--Traffic/14_Traffic_Traffic_14_505.jpg",
+      "source_sha256": "9e46fa0f6f6b2e7754e14d99363ad35f8a08681549cfd20e1697eb58d7455e0b",
+      "bgr_pixels_sha256": "f0876c562ffb95056f9a9ac8759a2fe660c8a917eee6b86d3d2a474591f8db2e",
+      "bgr_nchw_float32_sha256": "c66e778aeff3157195bd74f8fd67a4df9ffb9f21a3a73374df68d0df51601998",
+      "used": false
+    },
+    {
+      "source": "15--Stock_Market/15_Stock_Market_Stock_Market_15_751.jpg",
+      "source_sha256": "171d3750ba5c441887c87bb23dd20a4f528e49c3465a21f4823e6a6159e6ef80",
+      "bgr_pixels_sha256": "b359c7ca72d1585fef61e3924487358cd5673d10a555083639ecf816bcd92298",
+      "bgr_nchw_float32_sha256": "00a41ca3cd3d146a0acf652517d3ab22d9fb164f33e5724377a45d63bd4c1d56",
+      "used": false
+    },
+    {
+      "source": "16--Award_Ceremony/16_Award_Ceremony_Awards_Ceremony_16_591.jpg",
+      "source_sha256": "b944f463d1af86e81b5b3ecb2e46a0de589f297e75a01a61278f261981c0f33a",
+      "bgr_pixels_sha256": "d68a7bbb7409f984f56350de2912b2d93821d58208525481a25b79ae6d5b5ee7",
+      "bgr_nchw_float32_sha256": "614d3cfb67b01cbb9598e0f1a47c540cd5dc5b680fa0b2d3e37995f811ff3a42",
+      "used": false
+    },
+    {
+      "source": "17--Ceremony/17_Ceremony_Ceremony_17_344.jpg",
+      "source_sha256": "6e2f89f9e7bfa87f3ac828c063c8c7b9ad88e1b159408b0f482ec0a0bcf3f962",
+      "bgr_pixels_sha256": "409103728d0fa30f07492b7792a0fecef18a6f859575967bc2fcc94d0540e563",
+      "bgr_nchw_float32_sha256": "72ae2396ca6aad0453b43939de08d1a9a061fefda15a33a49008e5113c9664db",
+      "used": false
+    },
+    {
+      "source": "18--Concerts/18_Concerts_Concerts_18_1004.jpg",
+      "source_sha256": "5fbf07187d7ea4135efbba2d0efd80d78dcf8b0b16d598fa05660be7ca7ec6e3",
+      "bgr_pixels_sha256": "7dc320ae6db14b041e8372410f0ab7583e07e66b8743c424e040847aa2086572",
+      "bgr_nchw_float32_sha256": "cf714bed880fbedad6c2fe5abc5ab630af67d69db4f53fc0f1f508e5d73824a5",
+      "used": false
+    },
+    {
+      "source": "19--Couple/19_Couple_Couple_19_110.jpg",
+      "source_sha256": "915db1617bc30ee70d021d00de255c4b2208a4c97ff9f8434719e014912f16ea",
+      "bgr_pixels_sha256": "830854d1452db120dd0be7ef6cd848692f46cf9f9e9eca7496d752b4061bdd4f",
+      "bgr_nchw_float32_sha256": "87e23bd30f6ff2a5b97d60ac6049384dcf88120ab92d0c7a547b293b95c34616",
+      "used": false
+    },
+    {
+      "source": "2--Demonstration/2_Demonstration_Political_Rally_2_896.jpg",
+      "source_sha256": "c6eb90b0ca1bb023959d495a8815b0e3372db6cf1d3a5d88694ef59d357b8e64",
+      "bgr_pixels_sha256": "ca9441f277e2c5d244701326ab9b759a6214e84156b1e1bd6b866e9073daba3f",
+      "bgr_nchw_float32_sha256": "a8a387dbb815efecd8130b37befb188a49d90305b1b3ac06628d432243718298",
+      "used": false
+    },
+    {
+      "source": "20--Family_Group/20_Family_Group_Family_Group_20_579.jpg",
+      "source_sha256": "fb0aa82fd4a8fb8c44d28d51614fbc4dcd8b1a4a8b7fe4d2bbe552a91b56bbc9",
+      "bgr_pixels_sha256": "ea29caa96d829233353390875e47f0698c4eb31d0a098fd5224d6b71a59f0154",
+      "bgr_nchw_float32_sha256": "916b1a68e49967a0dfb885f392634461554500ad5f81e4462296c246d6baef76",
+      "used": false
+    },
+    {
+      "source": "21--Festival/21_Festival_Festival_21_604.jpg",
+      "source_sha256": "35aaa943ab539236ae48bdb23b026e504fba5a65c9fe901e2446a757f0cc0b44",
+      "bgr_pixels_sha256": "ebf437e8820d62bd65093a4fdf785b3417baf889d3953b285f78ffa59564b15f",
+      "bgr_nchw_float32_sha256": "a41e2301bcadb454509c8a07df2a21bf37d282929978ec9fd66e789f54c2d6bf",
+      "used": false
+    },
+    {
+      "source": "22--Picnic/22_Picnic_Picnic_22_541.jpg",
+      "source_sha256": "1b385da1a8fb4b4f3ec03f7a485cb77c98e1b4f52c5cb2bf143975f52c9b5c2b",
+      "bgr_pixels_sha256": "0ce3a51f0cb677598850473f626c9676e07cc34b09d07b4387a4407824ef40d8",
+      "bgr_nchw_float32_sha256": "5a2712c58a4581f1a3ac9c3979117879ecbb493ed9791895e63fafd142c5582c",
+      "used": false
+    },
+    {
+      "source": "23--Shoppers/23_Shoppers_Shoppers_23_25.jpg",
+      "source_sha256": "c1c2700873862400e0a2ab87e5d239b65ebfbd9b42bd52e68fd956d94d5052ad",
+      "bgr_pixels_sha256": "305d0452f6a3fa47a86300f6ea9f45fccd35b8c369632316347d49983756a7c9",
+      "bgr_nchw_float32_sha256": "fe530632ca9448136b48dd49bcd63a4dee03038f6e0e6169cb645f4e00f5a683",
+      "used": false
+    },
+    {
+      "source": "24--Soldier_Firing/24_Soldier_Firing_Soldier_Firing_24_904.jpg",
+      "source_sha256": "c745f85e01dc7223ae088417e7b8ae8a832050e02d7bcc273ff11bbad324851b",
+      "bgr_pixels_sha256": "1f1a45b74604cf1b603a45222b7eff8d956f18af8bb10881de6ee28a6f0dd5df",
+      "bgr_nchw_float32_sha256": "340e4e381c2e3f32bcdeb7b27942ee905b6343aad852e469ff1739416ab32ba1",
+      "used": false
+    },
+    {
+      "source": "25--Soldier_Patrol/25_Soldier_Patrol_Soldier_Patrol_25_873.jpg",
+      "source_sha256": "7f5eb2b17e6d52094aea76409831a9bb5448e6a04710abf6b2089a2bd3835957",
+      "bgr_pixels_sha256": "b785f8f73e4170a65c9d0ff05c5825a829cc5e713156ac737e5d03d866873b52",
+      "bgr_nchw_float32_sha256": "65848d6acb6eed440a160bd25e51cadbde1789c84980f442a4966542dcb7cbd0",
+      "used": false
+    },
+    {
+      "source": "26--Soldier_Drilling/26_Soldier_Drilling_Soldiers_Drilling_26_390.jpg",
+      "source_sha256": "2dd70f444001ec1c44d2fc5f0f4b0bf2b65a8b93febfda888207204c806668c0",
+      "bgr_pixels_sha256": "a8e124d0c43c274955dc4eb9ea2ac484c747016f8ba744577fb10e318000fafd",
+      "bgr_nchw_float32_sha256": "c0f9297032db502df911165cbf1ad1dcfee3f56173a1da736b12b24e4ccd4c44",
+      "used": false
+    },
+    {
+      "source": "27--Spa/27_Spa_Spa_27_782.jpg",
+      "source_sha256": "0aaca89b0627b546920c4f9e0508a4ed9a0d94d438bfba9a03250d5e49b4ea77",
+      "bgr_pixels_sha256": "5736ee7f32ec44874837bc24790afade4d5390471f0df115d01721b9d61fe5d3",
+      "bgr_nchw_float32_sha256": "91ae5c61c87be9c07ac71b40b0cbe58c9d6631c77ee64cd206cec2f96a00aa58",
+      "used": false
+    },
+    {
+      "source": "28--Sports_Fan/28_Sports_Fan_Sports_Fan_28_723.jpg",
+      "source_sha256": "ae87c3bd5d4ecf2d7dc9025d12fb22500a482fb43bd41bf2f3fa6bd09ecfdaa1",
+      "bgr_pixels_sha256": "a7049d5f3798d85f3e0d18f09374e4b0cc6f59c97839183d2bc9a1b969ef1a1e",
+      "bgr_nchw_float32_sha256": "06efd0b513dd2305c54b6bcdc8368b5a5cab06aee0bbc7a4a0e520481f8318af",
+      "used": false
+    },
+    {
+      "source": "29--Students_Schoolkids/29_Students_Schoolkids_Students_Schoolkids_29_130.jpg",
+      "source_sha256": "2b309c844773886d85a71f00bdc6fa53b9f63fd70c2ef2e3bdee34d7334f2a3d",
+      "bgr_pixels_sha256": "b98adba810cfe4e5faf821b23576e8923e075d10e9d099503931346fb839b4da",
+      "bgr_nchw_float32_sha256": "ec64538250223539155ebeb256b5a3f84ae32808927d56287f5ea39ed74747af",
+      "used": false
+    },
+    {
+      "source": "3--Riot/3_Riot_Riot_3_354.jpg",
+      "source_sha256": "3c6f0bd017c4835e05df1a9dab7af5637e43a6890a3fa3cd2752eed0130e7f73",
+      "bgr_pixels_sha256": "d71b9ae49b7d46eefeb750e8179c1bc85c07cde384ab84a55b11c01841db6333",
+      "bgr_nchw_float32_sha256": "dced291343f1d356e1042cd7ed8878cf4bc3509ba84c4a8711ba27764ff1007e",
+      "used": false
+    },
+    {
+      "source": "30--Surgeons/30_Surgeons_Surgeons_30_861.jpg",
+      "source_sha256": "470bfcc671be7865ac2e8286db33b5940c9a32587e4d775931b4e36e6f9ac550",
+      "bgr_pixels_sha256": "cfc53f5e535be5bf861fc48baef841bf3be445704741177141d329ea85a5488f",
+      "bgr_nchw_float32_sha256": "cdbd974220f42d072721422eccb054ab3b7dd3624e997e6261efc6ed192e3c61",
+      "used": false
+    },
+    {
+      "source": "31--Waiter_Waitress/31_Waiter_Waitress_Waiter_Waitress_31_842.jpg",
+      "source_sha256": "05d5bcdb961d90ca6aaf123a5ce966e22e3e801d3003bc6c79a55a128560072c",
+      "bgr_pixels_sha256": "7c4108c995dfca2daff2721eb1b1b7bde37b06464acaa8a9c1e547314678bebf",
+      "bgr_nchw_float32_sha256": "1e6de22fa43df1b5ff5292026efcc40c43c216735c3ce8e9e27d682c61bee07c",
+      "used": false
+    },
+    {
+      "source": "32--Worker_Laborer/32_Worker_Laborer_Worker_Laborer_32_658.jpg",
+      "source_sha256": "1deffe73103a0da7689854c9bc26fd83198a9733917fcb996b6a06ac2044e5c7",
+      "bgr_pixels_sha256": "5038202ca32a524300499672b577d347c6a7d736bafc3b1983e300e6ae346516",
+      "bgr_nchw_float32_sha256": "2717987b3063f0d0c3e509483aec2dfe4ac9cfc9c3bea1489572f88d7b0feee3",
+      "used": false
+    },
+    {
+      "source": "33--Running/33_Running_Running_33_44.jpg",
+      "source_sha256": "be57f3ab7c98a52abe0cffbf87b5bd72822d16bdfb463c9037bfa5a8f1d9e0b5",
+      "bgr_pixels_sha256": "3fad4e1efa41fd2b88bfc8000f4d3f3c14433acb5fd32266d5c7bf366d99d4b6",
+      "bgr_nchw_float32_sha256": "3b08efd35eae305ea344416755ff8fcee3f882f6df4c42c0c0e603ecb6c97b93",
+      "used": false
+    },
+    {
+      "source": "34--Baseball/34_Baseball_Baseball_34_73.jpg",
+      "source_sha256": "4c2e54d675888867688e40d28fcba7f7c7d1cd2416ad90f3ce05fa5c468db0e7",
+      "bgr_pixels_sha256": "7b9a27a4f3f441248d32577657ad2488501fb6137d520b7db5ce791dfd22129b",
+      "bgr_nchw_float32_sha256": "ca7b34dd7e6dd2df8759a29e565d8028039edd937d2dea4073f3cd07aa598c77",
+      "used": false
+    },
+    {
+      "source": "35--Basketball/35_Basketball_basketballgame_ball_35_124.jpg",
+      "source_sha256": "832ac2db35d3187ccdf8c86b96039d484939a7348fd882f562a7da9a425a1432",
+      "bgr_pixels_sha256": "699b4d5639f0c2d4935e16153aa951a1ef07a56c10e8e31000451ac975df74b4",
+      "bgr_nchw_float32_sha256": "df2e2eae138bd8dbce5ff64c5c946e9b9b289cb59c3c566147b2174ef7102b44",
+      "used": false
+    },
+    {
+      "source": "36--Football/36_Football_americanfootball_ball_36_126.jpg",
+      "source_sha256": "9dd0f49fcbf127087d160fe633ec30c09aa3529f7560e52aa6384b6e5bcf3602",
+      "bgr_pixels_sha256": "f55295b6b4db61dbb3fcdd818bb86e649e161e7a056946dd98fea58145b9ec09",
+      "bgr_nchw_float32_sha256": "fcc212ad3f22678d41512722fdfc82982b570f68591f6ed08595e97256754a09",
+      "used": false
+    },
+    {
+      "source": "37--Soccer/37_Soccer_Soccer_37_3.jpg",
+      "source_sha256": "2cf423f86acddd3782d1b897f6e45e1b0b790bae11a64e8d33fef86f0f5b658f",
+      "bgr_pixels_sha256": "40612c4acdd74fb18172a6d2c4b4d9e4f2c43577885fbdaaea5090efe100d527",
+      "bgr_nchw_float32_sha256": "c7224e404537471534654114741214e8398076622940b798f6701c213b023f28",
+      "used": false
+    },
+    {
+      "source": "38--Tennis/38_Tennis_Tennis_38_507.jpg",
+      "source_sha256": "f2d364b7d1c1ba1461d4731ddc206e8c9c5c071b5a731aef7ab733819b1a1d3e",
+      "bgr_pixels_sha256": "68770b5f956004bb3e8ea015d4e11f49f51ac72f94e6f58c1d2d0e916a782d04",
+      "bgr_nchw_float32_sha256": "0a0990f00d8f50296f73248d49dda33e36acb3c343d0a726354e44f60c98f32d",
+      "used": false
+    },
+    {
+      "source": "39--Ice_Skating/39_Ice_Skating_Ice_Skating_39_176.jpg",
+      "source_sha256": "2e6cb3f993d1254fda5fb7546041c6a2995292fc35baf9497e4c4c2260380e3c",
+      "bgr_pixels_sha256": "f9555fb2bbbc8f0a58e26f319e654a5f329b2f3adb95b11058edce2f0702211a",
+      "bgr_nchw_float32_sha256": "550e30a73f127e74cf3c92305ce9746cbd32b67f492b5839f444acfaadeb7c64",
+      "used": false
+    },
+    {
+      "source": "4--Dancing/4_Dancing_Dancing_4_162.jpg",
+      "source_sha256": "f51748e2a2facc9de434c6d5fcaf68966e6bb745687e023e8ed4fbba8490b585",
+      "bgr_pixels_sha256": "37ee262b50ed43c581158247f6ad7718a05b0350d15346525f245c2c55d8711e",
+      "bgr_nchw_float32_sha256": "08059018479d4fd40b237a39cad15ecd286ee9b40131e0235dad60c89459f394",
+      "used": false
+    },
+    {
+      "source": "40--Gymnastics/40_Gymnastics_Gymnastics_40_521.jpg",
+      "source_sha256": "bab8a79d0f70a481aa013dc02b17fec5ebc710b47f209d71f3cc8dcf8b0d9891",
+      "bgr_pixels_sha256": "d12b469e7d4d4c3d18c84a1d6dd3369acdd7f441145e817a49a2024cca7e0fad",
+      "bgr_nchw_float32_sha256": "8b05702e2049679ebb9bf83726a573b185360b0d8b5769c47ec9a837c93ac486",
+      "used": false
+    },
+    {
+      "source": "41--Swimming/41_Swimming_Swimming_41_472.jpg",
+      "source_sha256": "70d11f3e6da1978a873d7293dc4a7ea3b5d86434c19dd383623834fdaddd80a0",
+      "bgr_pixels_sha256": "7a49bed86771690c20bedc41b0ca7cd266e838ee9d206c6e16fc338e129a6cb9",
+      "bgr_nchw_float32_sha256": "51ea02148d8250afcfb07602c42e9982a2da89a07d5a9889de8e8d77d6175e24",
+      "used": false
+    },
+    {
+      "source": "42--Car_Racing/42_Car_Racing_Car_Racing_42_906.jpg",
+      "source_sha256": "4acedd4dd604d3ea23e0065c66c819af9cca88db9528f3eb77779ff1271cffa9",
+      "bgr_pixels_sha256": "365898104c4ba899f534cc456403fc8e2ff55e72d0a141026f4a8a04d5ecdb75",
+      "bgr_nchw_float32_sha256": "d2d1cd17c88b7106d4a54e4fa4f91725830ba63449c6857ac9af681fbd3861cf",
+      "used": false
+    },
+    {
+      "source": "43--Row_Boat/43_Row_Boat_Canoe_43_276.jpg",
+      "source_sha256": "b111ea778ada1f568d5fecb64c0f764289195751d18295b21630b4640beb494d",
+      "bgr_pixels_sha256": "4033f42b9543182c35209244182e894ebeb9ec6970de96e3f8d33896b8a9e966",
+      "bgr_nchw_float32_sha256": "5fd85082e1cd7f4fc49aba63112d57bc48b70c1c6a527c09e5282c8326c6c257",
+      "used": false
+    },
+    {
+      "source": "44--Aerobics/44_Aerobics_Aerobics_44_936.jpg",
+      "source_sha256": "c623480e13171fed4aed1a1ddf638009466b93899ac558527a452bdcbdefadff",
+      "bgr_pixels_sha256": "d5e5c1c467f136a08fc5ceeab1447beeb9edcd59707e5ff0b5ac70b75862dfd2",
+      "bgr_nchw_float32_sha256": "b957502a383db23cddc3dd0d212673ac02eb0afe170d3e9a779c3e015064bd4b",
+      "used": false
+    },
+    {
+      "source": "45--Balloonist/45_Balloonist_Balloonist_45_508.jpg",
+      "source_sha256": "7371b4920d0b49ffff0faaf37039236fe55c11697debb97d9c4d0395f31ab7d5",
+      "bgr_pixels_sha256": "233c6c312113971653f968a8565c268a1665b9dcd1365b9b2621cfdd9e973edd",
+      "bgr_nchw_float32_sha256": "b83271bfd56621ad75780327c37e84eadaacab4bea92b758ef93a1ffb566345b",
+      "used": false
+    },
+    {
+      "source": "46--Jockey/46_Jockey_Jockey_46_728.jpg",
+      "source_sha256": "fb22ab3c5b0320675841ccf24e02fc677e0950725a49f6f71f31958c4d255b03",
+      "bgr_pixels_sha256": "7f653bfc80f0ed36c425911cfa74f046b4470dd37a6538f8d5a688c3900158d3",
+      "bgr_nchw_float32_sha256": "e5cf12d57b3d83d93ac4be1b73eafb5d00e0dbc5d7d1b6956f22db8aa0466f25",
+      "used": false
+    },
+    {
+      "source": "47--Matador_Bullfighter/47_Matador_Bullfighter_matadorbullfighting_47_731.jpg",
+      "source_sha256": "a02880f613eefd18b2c5abfe16e2cfe881f22bf1b1643e90cdd667d126c17528",
+      "bgr_pixels_sha256": "ca973b89ba06920ee322f7bde0d0f6beedaeba70ecd9a54bb49750b91dacba0e",
+      "bgr_nchw_float32_sha256": "dfeb1987c86759563aa844e37b7a304c12386cf2aadd60fb9353de3c8b1e651c",
+      "used": false
+    },
+    {
+      "source": "48--Parachutist_Paratrooper/48_Parachutist_Paratrooper_Parachutist_Paratrooper_48_596.jpg",
+      "source_sha256": "7235ddea619cc33356c681288ab26873f4074c46b50f96de30e5962ade9bc2c2",
+      "bgr_pixels_sha256": "8ccf1670080110f42f218415514549353506b46ad426e37f5c71880c739e4f16",
+      "bgr_nchw_float32_sha256": "f9bb7e989aabe9dae15da4f0fefebfd3ceb768bf8843bffebea196684ceaad84",
+      "used": false
+    },
+    {
+      "source": "49--Greeting/49_Greeting_peoplegreeting_49_759.jpg",
+      "source_sha256": "fbee3b63ae63cb0fce27856adc869abafef0c6e495ef02b5da693f2c35b692e3",
+      "bgr_pixels_sha256": "b4dea6290eef8a3fbac64b2da15191f0a9a46aad36a043bf683d69bbf7d15b65",
+      "bgr_nchw_float32_sha256": "42ec09d925255e670f77117d48c78ed8008898393712f68f593cb2bb4a0aaa83",
+      "used": false
+    },
+    {
+      "source": "5--Car_Accident/5_Car_Accident_Accident_5_177.jpg",
+      "source_sha256": "bffac0e3ce04ac6c9839643bdbb1ddb5e461c8a4461be55b98d223b4226cdab2",
+      "bgr_pixels_sha256": "3602124e11cb5a9e211e11b23f9dbd37e535bd23dab5ae3c75c6b082cd0dacc4",
+      "bgr_nchw_float32_sha256": "207b3b3fac81160d177528f8dc91d3175f931d4548afdf44835d93851b4bca22",
+      "used": false
+    },
+    {
+      "source": "50--Celebration_Or_Party/50_Celebration_Or_Party_houseparty_50_595.jpg",
+      "source_sha256": "9c5956d187f424c75df1344887dcafad38033ffe2de4af9dc50590ae675ecc45",
+      "bgr_pixels_sha256": "3e61dc0c8df4773a815f8238e989f8ce692b7fed13106578d31f51fd2bdc2670",
+      "bgr_nchw_float32_sha256": "259607005cfd1c2ba15ecfbd7aa1fedefc2a438ed230f3ea8041a3768e543904",
+      "used": false
+    },
+    {
+      "source": "51--Dresses/51_Dresses_wearingdress_51_268.jpg",
+      "source_sha256": "0851fa3b72c0e844e86510275a14dc83bae8a793003190415e06a234cf46b142",
+      "bgr_pixels_sha256": "eeb24576c6cb26ed1e74a56ab50fba5544323c2e4385c42e5050e2eaf4364667",
+      "bgr_nchw_float32_sha256": "d6dba0ded36289f913df3ba6fd1d29fa270568a350d9447554291571d664d535",
+      "used": false
+    },
+    {
+      "source": "52--Photographers/52_Photographers_photographertakingphoto_52_263.jpg",
+      "source_sha256": "35dd25c2f2d1403b6aa4ac13dcda985a7ecde91e75cfb52855814e5fa4267003",
+      "bgr_pixels_sha256": "5f52aa2649b62ec10f8329884f6bf413eae48f4d3d528a1426e2147dd5b63da2",
+      "bgr_nchw_float32_sha256": "48a4524557dee078bbb6279ccb5aaecb9fb07c9b90efc24f5fac90d4c733d7c4",
+      "used": false
+    },
+    {
+      "source": "53--Raid/53_Raid_policeraid_53_696.jpg",
+      "source_sha256": "0e6cda65bb45a11976db5c226856a809aa3b5ad20e430440541814ec2f1319fd",
+      "bgr_pixels_sha256": "fb1c637ca086db5e2d2bc205a228d5d8f560ca7abc8ada92ba9e6ce97eda000c",
+      "bgr_nchw_float32_sha256": "c62c1083ca1848edf89ea6414c079e14fd33ffdc13e30c0652c8e8fde69f4be4",
+      "used": false
+    },
+    {
+      "source": "54--Rescue/54_Rescue_rescuepeople_54_589.jpg",
+      "source_sha256": "9f3129afd18ec4d8bb2da9e028565bdfab7fbebb8b54e5db8b18ce27b7b21b66",
+      "bgr_pixels_sha256": "1f82d038ba51e439d44ea3a419820c03284a3ef2ca3841d996fc34f15298cb8e",
+      "bgr_nchw_float32_sha256": "40d1b89c1c6c4c6b09e6481e6ce9f5436665e09c33db5070be9955ee36a98c27",
+      "used": false
+    },
+    {
+      "source": "55--Sports_Coach_Trainer/55_Sports_Coach_Trainer_sportcoaching_55_648.jpg",
+      "source_sha256": "17d219d37ecb86b51db66d643638f1dfda0a912995b5c9eff9884fc45808300d",
+      "bgr_pixels_sha256": "eadabbe050b85300b751b51f0d87bc2cb90755cd527cebccda82472185b68edb",
+      "bgr_nchw_float32_sha256": "cfcd5a29621addc3d51896573b2fa3e4d6b7a1565e14b9f7d7bfdd097913afed",
+      "used": false
+    },
+    {
+      "source": "56--Voter/56_Voter_peoplevoting_56_339.jpg",
+      "source_sha256": "47e4f60eb04177b4745ee56d77f935da3df28b5884a0dbc6e95e862695e59602",
+      "bgr_pixels_sha256": "7d0f9365121b7b9b3033c5533892079ccc8b71b5a0d838fb0452b1d28a8378fa",
+      "bgr_nchw_float32_sha256": "8d091c5612f73888c58c7b28d6b9049de3e23aad16ddf56f342a00e86091136b",
+      "used": false
+    },
+    {
+      "source": "57--Angler/57_Angler_peoplefishing_57_933.jpg",
+      "source_sha256": "31555043ae50f1af8e297e21f0c8b63c3927d70c15040fc21c73b6ee9cf17351",
+      "bgr_pixels_sha256": "0fb3616797515c48034e715861437e37cbf526608ec2d820b7e121d4dd9d9a2e",
+      "bgr_nchw_float32_sha256": "bd4fc466d3d876904b7429fef77374cfccd13180532827e66619ec0a1834189f",
+      "used": false
+    },
+    {
+      "source": "58--Hockey/58_Hockey_icehockey_puck_58_455.jpg",
+      "source_sha256": "2847f4e241e2280a9815d756591084704d160aeda886ef45d59dd35953d088e6",
+      "bgr_pixels_sha256": "7089c041b11bebb619452342b7f9442e6ee96c66ba5e8266702e9058972eabd3",
+      "bgr_nchw_float32_sha256": "ad5d26b986deeb6527445cb58f4326f994713bca2d4a0393b3497d7981de2a3d",
+      "used": false
+    },
+    {
+      "source": "59--people--driving--car/59_peopledrivingcar_peopledrivingcar_59_283.jpg",
+      "source_sha256": "a6b81d1e48e4631693bc4a7106c6fe12ccdb2f703bd736951051914ca5340840",
+      "bgr_pixels_sha256": "f1214d668602c1b2ef94598c1a87f174dc0506ef40b85f382d9ae76757a3f301",
+      "bgr_nchw_float32_sha256": "02e13f45aba8d87d0edb8a1ce77cd052e5555fe34af653d3af8fffb64ecdcc30",
+      "used": false
+    },
+    {
+      "source": "6--Funeral/6_Funeral_Funeral_6_109.jpg",
+      "source_sha256": "07e5a70a891268fe0970789e54c1e7e5b889d924966a48dec7649f5b09e24a9f",
+      "bgr_pixels_sha256": "55a7d27452b48a2d0ded6fe2968be6d458bb53829d33c8c237a075abe47d4924",
+      "bgr_nchw_float32_sha256": "da7e5c6727e01156a0c505c694ef5ac4a827390fa0097a8cc4222e251b62aeca",
+      "used": false
+    },
+    {
+      "source": "61--Street_Battle/61_Street_Battle_streetfight_61_162.jpg",
+      "source_sha256": "653ccbf607dc252334105273f2f37fee12ae45a808adc07885eff95a43baa224",
+      "bgr_pixels_sha256": "c397a53ecf709d6bc85ebba66de2d8e34c559c0ef7da7035bf479f34e81d5074",
+      "bgr_nchw_float32_sha256": "b2b321aad1f1599b642fea861a8d2f2a07cc6cbb12daf9c2eab14d1703a6c693",
+      "used": false
+    },
+    {
+      "source": "7--Cheering/7_Cheering_Cheering_7_631.jpg",
+      "source_sha256": "9b1dc9acbe6c8904f5ec5e2c89da69c03f703f30b9be7f36d708c3617c842000",
+      "bgr_pixels_sha256": "76686a11521c94bcbd2b6d296b781603835271c5fb23654c9b32a81cc9fb8d79",
+      "bgr_nchw_float32_sha256": "51cf29bd930bcc4b259922628dcb5effde6be2f4a6be12474a54ef56fb230c6a",
+      "used": false
+    },
+    {
+      "source": "8--Election_Campain/8_Election_Campain_Election_Campaign_8_133.jpg",
+      "source_sha256": "a628942f01908e2a20df3b0c292a74dda879e589bb64d89929a9699a8390b304",
+      "bgr_pixels_sha256": "713e7993b8d8206d602d3b94cdb2d3827684378ca9e0c3c76ef5046208e2e1cd",
+      "bgr_nchw_float32_sha256": "d58cd85e853a8c2126c7f087f797aff8be27943e377de80e04c0bfa77fedfde4",
+      "used": false
+    },
+    {
+      "source": "9--Press_Conference/9_Press_Conference_Press_Conference_9_252.jpg",
+      "source_sha256": "ca4ef5fe6c974dd6e0c7b89a347a65303eb67670aa7f79397118006335b67ebc",
+      "bgr_pixels_sha256": "56357b392a5bf985388e4d2bedc0687276cdbd0df4572a73f5f3af437a9227d4",
+      "bgr_nchw_float32_sha256": "d88801181c0f6790e88dd646abd3f63be88af60bb2ed5c99a88e7c3d01dbe166",
+      "used": false
+    },
+    {
+      "source": "0--Parade/0_Parade_Parade_0_275.jpg",
+      "source_sha256": "fb022880683f01be4681fa6bb73a61975c611f1f96c2b5b27578fa211b8cae84",
+      "bgr_pixels_sha256": "65ac348e50f1587dea88dad07a8f58e66c11f1660ccaab88199cbd6fdcbfde21",
+      "bgr_nchw_float32_sha256": "175a089e66682e45a626f8a1228051fbe84a8b7d2a1ee0dab6ea5f973511aaa0",
+      "used": false
+    },
+    {
+      "source": "1--Handshaking/1_Handshaking_Handshaking_1_380.jpg",
+      "source_sha256": "66826c08128af9e5ca36269c0b81d69dbf0a007e6283a0f7ad0774ada9e628b5",
+      "bgr_pixels_sha256": "ff8d7dd4ed2de6cc92f26aa37f943e0cef294d3a9d4d4dddf0f566031091de3c",
+      "bgr_nchw_float32_sha256": "256ad694ac7a19d3f254c26e595764db7326d001e70d1b94237cb1b6f454a7a8",
+      "used": false
+    },
+    {
+      "source": "10--People_Marching/10_People_Marching_People_Marching_10_People_Marching_People_Marching_10_People_Marching_People_Marching_10_1020.jpg",
+      "source_sha256": "5f20822e68ccf6b0242d0f004030f4ad6d0f2931b97cc617fbb89209ea12a464",
+      "bgr_pixels_sha256": "76f6ad53c68048106ea307d8269e3d15dfed62cbe67765a782ab6b5bfb2f3d8e",
+      "bgr_nchw_float32_sha256": "dfc785a810c23208937324b39cfac566076a33a489b1b4da15d4e3d80a48aea1",
+      "used": false
+    },
+    {
+      "source": "11--Meeting/11_Meeting_Meeting_11_Meeting_Meeting_11_176.jpg",
+      "source_sha256": "616135480e40750b9b8d34c921c7955ea1b84cdafd7ef58898187dc77166b195",
+      "bgr_pixels_sha256": "c8d1a1ddbc98217e8240d99b19d03c4145c116430fb8cc812b18e5e9b78f98b8",
+      "bgr_nchw_float32_sha256": "848804c96002786f83a03d2e37ef677714d166e65630b497352b665efef4626b",
+      "used": false
+    },
+    {
+      "source": "12--Group/12_Group_Group_12_Group_Group_12_379.jpg",
+      "source_sha256": "57575bfb116b810e6fbaccfdd73aa241939541028788b78f783b5a9fd38a427f",
+      "bgr_pixels_sha256": "37a40fdfaa2a139620df28b0f4ea189c2c5f0d3bb780944f908d965a45ebcb3d",
+      "bgr_nchw_float32_sha256": "b881a010e0f8913bbf1c7c40b7d03a3a6c08441ea9984e1ae3c33abc94cfdaa3",
+      "used": false
+    },
+    {
+      "source": "13--Interview/13_Interview_Interview_On_Location_13_478.jpg",
+      "source_sha256": "8dfaba6866758423146afc4266000da8d5bce970099165f0d69c677e47fc6a8b",
+      "bgr_pixels_sha256": "1d533ff43f2b05af79d9ef3771d1fb7fe7aca0861013ce6e3bd803405269ecdc",
+      "bgr_nchw_float32_sha256": "12f502a7fdde2a54dbffad39e615e767a784b77e89d120d2a1f18f3760ac74dd",
+      "used": false
+    },
+    {
+      "source": "14--Traffic/14_Traffic_Traffic_14_675.jpg",
+      "source_sha256": "505f23eba019a6036edbb936a0cf8b722f2f508623cfd86d50a28930dec177d7",
+      "bgr_pixels_sha256": "6c4cf9f1584c5c1e65b5c47e352986731ee8755085acf211b5c96e65ef64d43e",
+      "bgr_nchw_float32_sha256": "e166ceec9d28ed0ac0fdb07600e1d0d3603fce1f80e7aa497c906dbecdaec9d9",
+      "used": false
+    },
+    {
+      "source": "15--Stock_Market/15_Stock_Market_Stock_Market_15_460.jpg",
+      "source_sha256": "43b23cd77ed2e67817f81f421059914220aed7b584e0f9203b14628bb634e18f",
+      "bgr_pixels_sha256": "91302f4b1cc0303813c2e2b9d8f496ca7000727a14b2b3bf943f48130ebc07f9",
+      "bgr_nchw_float32_sha256": "7217f3906ce6bf4903e5c6f7eaabd479b68dc6aba0184dda899109e94ee3c73a",
+      "used": false
+    },
+    {
+      "source": "16--Award_Ceremony/16_Award_Ceremony_Awards_Ceremony_16_512.jpg",
+      "source_sha256": "6ea010dc043c123102615bf011df98e6f1da9fd838e69f2d1f652e938c64e17e",
+      "bgr_pixels_sha256": "f62b9181a059907fce68f22b934d12af65854aecadc51fcbdeb5ec65b8dcc287",
+      "bgr_nchw_float32_sha256": "851fb78dfcea7e3bc570f13a99bf67ff615411f26c4304e9728014b6275a929a",
+      "used": false
+    },
+    {
+      "source": "17--Ceremony/17_Ceremony_Ceremony_17_1048.jpg",
+      "source_sha256": "7cb38615d3a8c353225d03e564135445b2b7d591151aaf2a97804c2bf7c076d9",
+      "bgr_pixels_sha256": "4d366329c49cbe36fdea5fea8d521705f21ffa1a51f8dbb0bf84d770ee84fb60",
+      "bgr_nchw_float32_sha256": "93e5c3d13052e0dfee9ed358d0f447d0ff102b7cce312adbfe4117b3d4442181",
+      "used": false
+    },
+    {
+      "source": "18--Concerts/18_Concerts_Concerts_18_602.jpg",
+      "source_sha256": "975b69754283b5f84dfc7b9d56996d499160e5076be3474f6f8dff99a3f65582",
+      "bgr_pixels_sha256": "104f4b830f20dd599d8c75cfb08b8ac702ad4a0577ec6606e3563c6a5f7dcd50",
+      "bgr_nchw_float32_sha256": "e5c9eac468cfe2b10fc3b5501339dc6f42cbda6f7417117937d7da250f0657bf",
+      "used": false
+    },
+    {
+      "source": "19--Couple/19_Couple_Couple_19_31.jpg",
+      "source_sha256": "151243fbd10b2516ce70c87e98361d886ccd5e4bf913ed2cd5ab090e64093940",
+      "bgr_pixels_sha256": "f7bdf714c4c9ae82655017a3d23cdf48a9286cdc92111040b1fdae29f372f767",
+      "bgr_nchw_float32_sha256": "bef933097cdd4eb338e0c12795b7dfd4424417fcd9ad6cff9c98ab52b85ac1bc",
+      "used": false
+    },
+    {
+      "source": "2--Demonstration/2_Demonstration_Demonstration_Or_Protest_2_795.jpg",
+      "source_sha256": "d8295ca5c8579374747a2afeabeac71fa5ce816740fba59d54f97b93a25fe973",
+      "bgr_pixels_sha256": "301ce71121610042d3d098c07416174edc4caa0b762fbc3ec852a330fae24fcc",
+      "bgr_nchw_float32_sha256": "6dd6fc79abc151f52504af6760ae6b271f53bd825077c614df512d1888cd3d40",
+      "used": false
+    },
+    {
+      "source": "20--Family_Group/20_Family_Group_Family_Group_20_672.jpg",
+      "source_sha256": "a3129b3591df9d9275ae17afb91bb9db2f9a4925edcb0530c3873199e3366f4b",
+      "bgr_pixels_sha256": "0fd6bb5ff19303e11319acbc7a852b699025f208bd2b7a9f59b1e141a21ced68",
+      "bgr_nchw_float32_sha256": "2145df4184861fdd03a814e06c0a55636194617f7d1769afc60d127c35a8bc73",
+      "used": false
+    },
+    {
+      "source": "21--Festival/21_Festival_Festival_21_741.jpg",
+      "source_sha256": "96928020780938051fd09cd019436081db39d21b0a1050fcb982c8474f2e6c8e",
+      "bgr_pixels_sha256": "ae083c48163592fa2bba64b6c5f19182a0a57304ee2c0b1537a6cc50bf7cd07f",
+      "bgr_nchw_float32_sha256": "25204f691c7118a5f36dc8b2f79562aec66d1f34e89c25de4096d23e0a5c4320",
+      "used": false
+    },
+    {
+      "source": "22--Picnic/22_Picnic_Picnic_22_308.jpg",
+      "source_sha256": "58001da55ebc1e7a585c4b09b08278814e4833c33fa5f4b87a693fbe8ce289d1",
+      "bgr_pixels_sha256": "78d8b57cedd7dd0fae15902d9c25eddacb73f5e8eb02485e0f6e7189b050039e",
+      "bgr_nchw_float32_sha256": "8be3f1073e157e528d149ed67ff4f157b53f23bdb60c6f86400cb430783902d5",
+      "used": false
+    },
+    {
+      "source": "23--Shoppers/23_Shoppers_Shoppers_23_801.jpg",
+      "source_sha256": "31641aa1a1db17e5cf344650301b43b68fb7ba8dd40e342cd77d1f4ad0a7d6ea",
+      "bgr_pixels_sha256": "12c242dd6e1bd553660274824a7358fdf626d3e3f17a82b54a66e2bcd35c3d46",
+      "bgr_nchw_float32_sha256": "73c3124569b7f8448eb61f087b819c245246bfe213db9aaefbd205d800ec5432",
+      "used": false
+    },
+    {
+      "source": "24--Soldier_Firing/24_Soldier_Firing_Soldier_Firing_24_901.jpg",
+      "source_sha256": "e1666b3da3051ba8b1bec6b4564c2a349c0519084dd10eb4f4670395ce3f1d0d",
+      "bgr_pixels_sha256": "1a8d4109edae13d04e6fef71d4298041c6dc9367c38ceb3d05a86011551983f7",
+      "bgr_nchw_float32_sha256": "85089ff847ff155ad50b3a4d89d146fca39b34f3abe92a4487fccf17600b14d0",
+      "used": false
+    },
+    {
+      "source": "25--Soldier_Patrol/25_Soldier_Patrol_Soldier_Patrol_25_271.jpg",
+      "source_sha256": "a12ad9379533f073eb2badc6cf2ff5789571b67809738aad9833cb07c744199b",
+      "bgr_pixels_sha256": "3654c9ccc9c32c2073c232cc8c217f409d0c42442bfbe68c8ce23ff6a91f0804",
+      "bgr_nchw_float32_sha256": "865c0d544cbfaa09721aa0579e8b6b0e91e5ea58fd0577d956ee488ee69cbf98",
+      "used": false
+    },
+    {
+      "source": "26--Soldier_Drilling/26_Soldier_Drilling_Soldiers_Drilling_26_689.jpg",
+      "source_sha256": "6211810a3e97e615f6fe088c5d211d4f0a936685ec109cdb97cca28b91e2cabe",
+      "bgr_pixels_sha256": "3b90d3cfc3dbfd46fa28ed59a450fd5e54af203a2102aed4681b16432ab7982d",
+      "bgr_nchw_float32_sha256": "f4ac8a325e6661bb0458241685041fae179f09f8697dc69e3d8d71836c367822",
+      "used": false
+    },
+    {
+      "source": "27--Spa/27_Spa_Spa_27_329.jpg",
+      "source_sha256": "b4992367a9191b77cd4e1c8244074c1dd663a6ab599d1711fb3127758e5d9b22",
+      "bgr_pixels_sha256": "c0cb5a0a50efa22cf90c24275b0696ed378e86d6c6660cdd12797ddd75ad8bd3",
+      "bgr_nchw_float32_sha256": "86086fd37f241e9c667490747f09827ff4c8d62e67644943b318235c80663b10",
+      "used": false
+    },
+    {
+      "source": "28--Sports_Fan/28_Sports_Fan_Sports_Fan_28_244.jpg",
+      "source_sha256": "be9e4b937b4e6ccb2975c2f0168545b7e6870346c7875efa273dcc91982a0df9",
+      "bgr_pixels_sha256": "8506a7f29929e8e7035c8b9023b472f6c7218c7a283b5782d714954724c62516",
+      "bgr_nchw_float32_sha256": "ca1924550d5dc22e4c8e8534b9ae48ed4475b23acdedf9266302acbe465548f3",
+      "used": false
+    },
+    {
+      "source": "29--Students_Schoolkids/29_Students_Schoolkids_Students_Schoolkids_29_358.jpg",
+      "source_sha256": "b3730a75f6f25c4e050a5249b11143f27b0b77c9cc81cb1e0a907dfab29b2392",
+      "bgr_pixels_sha256": "9ffd370f4c4d464416609c7ee2922bfc2db680beced1a9ba5a07594d546cbc7b",
+      "bgr_nchw_float32_sha256": "4a8bce4ecced51c723a685a5baf7f8a2bfdffb42bce9dc22389b6a9de59c4f42",
+      "used": false
+    },
+    {
+      "source": "3--Riot/3_Riot_Riot_3_101.jpg",
+      "source_sha256": "53860f52b9b27882cb53403f09bee1d5bd8487af459eb2379a63ef22d0a4f37d",
+      "bgr_pixels_sha256": "3fd73fc610148719031e38c7a5d7e502ae5d816eeb022b8747286805aaebe267",
+      "bgr_nchw_float32_sha256": "9adf6cc842d12a73dc6bccd1a8c51e85017ffcc6943ac9244019047cddd489b1",
+      "used": false
+    },
+    {
+      "source": "30--Surgeons/30_Surgeons_Surgeons_30_43.jpg",
+      "source_sha256": "8ad0717dd8b4019d7fad2c060bdfdd0b100bee185539172b33c05bc3baa897f6",
+      "bgr_pixels_sha256": "cf88b54351cb8615ee178b72747214bc7721ff456c277820d2bca197a69fc293",
+      "bgr_nchw_float32_sha256": "9e159a60a10a50cd41abda58dae29468f5468d3199c8e0a6efb8bc1a388938ee",
+      "used": false
+    },
+    {
+      "source": "31--Waiter_Waitress/31_Waiter_Waitress_Waiter_Waitress_31_327.jpg",
+      "source_sha256": "e5024098f734c7250c2ed38567c49e4ffe0cc6f20a472b96f7e8fed74b8048b4",
+      "bgr_pixels_sha256": "30965ef49b1a318be4c2676a5d19db72ff45a358ebb92a6c77a653bd6892eea0",
+      "bgr_nchw_float32_sha256": "8080fce9010042e4fc9b9e3054fe66c2209faef50a9b8d71820127246ca39d56",
+      "used": false
+    },
+    {
+      "source": "32--Worker_Laborer/32_Worker_Laborer_Worker_Laborer_32_110.jpg",
+      "source_sha256": "e17f7e19363d7d29c47173297d1cdfb8a06af4a4d15f99d679da6c98f253ca81",
+      "bgr_pixels_sha256": "8e00128d5d2b71f978d8580726f0e4933c5b23787da4b8740ff845c773566ef9",
+      "bgr_nchw_float32_sha256": "86e823e9c5c69a7aac0c6ad31dd40f1048cbb1341403be4fff8f5bf4b7c145b0",
+      "used": false
+    },
+    {
+      "source": "33--Running/33_Running_Running_33_771.jpg",
+      "source_sha256": "5873e0327ad71ea3977e8a8f46ed770ee3a3880f067f88401effd172de1f9249",
+      "bgr_pixels_sha256": "4bbba61b194efc9186902ef2c0be1e6b7dc6c361a84b954bd8d8a5495173aa1d",
+      "bgr_nchw_float32_sha256": "ad79b27a617f1dff6642afa06bc346dd0483ebdd5fb3f684a37e9a7488468701",
+      "used": false
+    },
+    {
+      "source": "34--Baseball/34_Baseball_Baseball_34_667.jpg",
+      "source_sha256": "5697551ab8ab63cde35fbe4cea0d47081789a6e00434e363190a6c69af807c2d",
+      "bgr_pixels_sha256": "bfe759029621e5a3660846ed0343107cf15f5b88d33e974796e8220185d2da7f",
+      "bgr_nchw_float32_sha256": "bc898a4da4adc384d2d5be4fb957023b6b8e317223e076520b725c3fd6241dc9",
+      "used": false
+    },
+    {
+      "source": "35--Basketball/35_Basketball_Basketball_35_449.jpg",
+      "source_sha256": "278fffbe1f84edbcaf1133398b998d1d9b10bbb5b6c63e1a56b590c515b0fc11",
+      "bgr_pixels_sha256": "c4aa7b5ccc63bcff420de49178de625f333c5280b9179e22d219996312786bdf",
+      "bgr_nchw_float32_sha256": "f161136a32a54ef80c44da9373858fb69eae7a517ab5e703046a39f599bebc98",
+      "used": false
+    },
+    {
+      "source": "36--Football/36_Football_americanfootball_ball_36_396.jpg",
+      "source_sha256": "2e66fcfa059261a5498136819354dfa1c971100fdf9599f9c30a0a37bf681853",
+      "bgr_pixels_sha256": "7b0a708cfe136489ab5ab8bb3719f3c4542a6619cdc5273fd1b1e890f6afe75f",
+      "bgr_nchw_float32_sha256": "b8189a7dc6e5a5e1207aa6b32d1ea2311240b8f53a665c8637bcdb77b7a9eaba",
+      "used": false
+    },
+    {
+      "source": "37--Soccer/37_Soccer_soccer_ball_37_269.jpg",
+      "source_sha256": "86cbf9c9b8900dc0b800107c6443ac1ef8e40327383e5ff783079ae30cfeed51",
+      "bgr_pixels_sha256": "026149de3fe6b228ec15914b6b255a60e550d4f4f9a974258f2a69f5117073a8",
+      "bgr_nchw_float32_sha256": "61d574dc1cace4e719b0d399fe862fc995039e391909424b662984c47ee11164",
+      "used": false
+    },
+    {
+      "source": "38--Tennis/38_Tennis_Tennis_38_23.jpg",
+      "source_sha256": "9a45214de401734a04982d9b1372853f2d2a27f9cb5f73b64a28b2f8b53af57c",
+      "bgr_pixels_sha256": "d7617d5c4a8e6af1435f02a6dbbc4af3cd91f1c149b55fb98d82ee66f762fbc0",
+      "bgr_nchw_float32_sha256": "1853c8b046ed4382464d0f56d9b8b0aed8aef513c40e2e0b9a566e39fa5e5041",
+      "used": false
+    },
+    {
+      "source": "39--Ice_Skating/39_Ice_Skating_Ice_Skating_39_458.jpg",
+      "source_sha256": "629881d6fc831c33dda680b2836a6bccb041e1ced9f6cf158eef9a8a2e72978b",
+      "bgr_pixels_sha256": "10c60bc11a2ad1eb7c8bf60218bef0c4cbc00d3715bdc9e3c4f525eeeb625dd2",
+      "bgr_nchw_float32_sha256": "6827dba7a7d838555bb4ec8cb831e4f7c9aea9b8e63ead5fef1416383d0dfb99",
+      "used": false
+    },
+    {
+      "source": "4--Dancing/4_Dancing_Dancing_4_240.jpg",
+      "source_sha256": "97c7deb2a50b51d9e46d7b41c5d6e0b2eaf955ab2c6d0c7ba9675e1a435793b7",
+      "bgr_pixels_sha256": "0b156d00e055cba91b58ebd6e39121a4a995f14500e4923032eabcfd27520ae0",
+      "bgr_nchw_float32_sha256": "73b51a468b4125c88a660480f422d945d7811efef8750a4e63fa0f04581eda3f",
+      "used": false
+    },
+    {
+      "source": "40--Gymnastics/40_Gymnastics_Gymnastics_40_115.jpg",
+      "source_sha256": "1b2fcd84711ac7a64c693c15d73932b77624a37eb096cebfef4c860a79a8e72e",
+      "bgr_pixels_sha256": "d339266fd1dbbac95e37fb3424a42d1cdddd2c26f2062ac06eb581c3e6aab0b0",
+      "bgr_nchw_float32_sha256": "5609f7364934cf592849d55ab336232fb909de3a6cc22e751832f16ca5436508",
+      "used": false
+    },
+    {
+      "source": "41--Swimming/41_Swimming_Swimmer_41_275.jpg",
+      "source_sha256": "fc667289c7a0cd27d9a8bd7d9cf20ca49edcc8fb586e1f7416195a2ae78618ca",
+      "bgr_pixels_sha256": "7bc54095432d6293da17a0986c9294b20607751b8e993740ea865b3ae7dccc9b",
+      "bgr_nchw_float32_sha256": "272d8d58baee06c285caf9334e606aedac9a5ef604a89aa75d159c1d37508d41",
+      "used": false
+    },
+    {
+      "source": "42--Car_Racing/42_Car_Racing_Car_Racing_42_743.jpg",
+      "source_sha256": "5057bcb2f0f245d220faa9139f65eadc329a4910c7f5d5f9343eaac4bc76bf2e",
+      "bgr_pixels_sha256": "1a3c4a4f88f21d9cd5dad78b7da1932e8cf9ab79fa44e33d351eedaa8df102e6",
+      "bgr_nchw_float32_sha256": "b5084abec0b5ba30006686fb14b699c46513aaa92e2f696e4e802c966197011f",
+      "used": false
+    },
+    {
+      "source": "43--Row_Boat/43_Row_Boat_Canoe_43_565.jpg",
+      "source_sha256": "67ac731cd452b93e18ac7127976d0b1aaba27067bcc813c353a367e40ec74690",
+      "bgr_pixels_sha256": "3782503353ed1f1475305da3e1eb56d3ba5ba36e44d641270e65f6585b4e86e7",
+      "bgr_nchw_float32_sha256": "d3031f336911f6a6a8c9491c849c68c207babfb3760ca89d9d48aaf794452cbd",
+      "used": false
+    },
+    {
+      "source": "44--Aerobics/44_Aerobics_Aerobics_44_919.jpg",
+      "source_sha256": "8f90dcb61d080e7415d4dcedf6fc9e64e134dd5d6c2fddd89822eadb78058fbb",
+      "bgr_pixels_sha256": "a8126c624b39b202f39949818c8358dedadfc4e22d5bd87e3679478bc546c944",
+      "bgr_nchw_float32_sha256": "935107aeee72b8ae72efc08c922c4c9373ccd8afa5cf9511d543972c25f08b2f",
+      "used": false
+    },
+    {
+      "source": "45--Balloonist/45_Balloonist_Balloonist_45_615.jpg",
+      "source_sha256": "bc5047af729fc13a11b1d5e5ca0c7013bf4bb89f80a3a7320d99aa714d01c9b2",
+      "bgr_pixels_sha256": "201a13dcc63b3b9229f792880f9904acb867a35e65710251b19e4f6201848607",
+      "bgr_nchw_float32_sha256": "5cd16e7ec8a1ad1db2839df926d4f71461a57902e9922f80c21170d3b22aefdc",
+      "used": false
+    },
+    {
+      "source": "46--Jockey/46_Jockey_Jockey_46_537.jpg",
+      "source_sha256": "27e276161e33a9c0b4fa3baf60a4627b89c15bf5cd49b4b514670a14292a4d2c",
+      "bgr_pixels_sha256": "53a8629763eb83c0e11797745610d90d1521a4642219da378b1e1dbfe4bf583a",
+      "bgr_nchw_float32_sha256": "0889189a494f512d18daf43072ba6d8dac2ac5f517e431607819d33d98a28664",
+      "used": false
+    },
+    {
+      "source": "47--Matador_Bullfighter/47_Matador_Bullfighter_Matador_Bullfighter_47_195.jpg",
+      "source_sha256": "f6976329c1bc62d6d5287712b3c11bccae2106157fb767c696dda7a495cbfedf",
+      "bgr_pixels_sha256": "5222955983a2560fb7f4ba7522048e222972c923adba470b8dc75407a5af5e3f",
+      "bgr_nchw_float32_sha256": "f1a87f1d19c797bd0534a35bf09bace96606c82423a4a4daff3bb9d23260f411",
+      "used": false
+    },
+    {
+      "source": "48--Parachutist_Paratrooper/48_Parachutist_Paratrooper_Parachutist_Paratrooper_48_321.jpg",
+      "source_sha256": "54e7cf52bbbb2910b8dab900730b6ce542e0878deb8c6d3f7b3386c9de19010f",
+      "bgr_pixels_sha256": "1c75238f074d849d6925118a8be08f083e42ac96af0b2c6fd15b1932f16a9e11",
+      "bgr_nchw_float32_sha256": "b3251dfdb5e1f451e50b1ae001849e4ecd932368102488d638edda4e4b19fe51",
+      "used": false
+    },
+    {
+      "source": "49--Greeting/49_Greeting_peoplegreeting_49_456.jpg",
+      "source_sha256": "5aab4571398992b72dc78710238f2497346e934ad6b3c50278b1591a807e6c5b",
+      "bgr_pixels_sha256": "38d61c37d2755a4f37721bd1c286492e24caa706cced48988b5eda77126e5b10",
+      "bgr_nchw_float32_sha256": "4d9f6ba271026ec753c55b51cbcfbc80d78c81d36c684390e1ee59d23f4b2251",
+      "used": false
+    },
+    {
+      "source": "5--Car_Accident/5_Car_Accident_Car_Crash_5_492.jpg",
+      "source_sha256": "6a8ce4aca63b98ed18deaa7cea7ff690e3bb7bbfe104723a96dbd9f87e66031b",
+      "bgr_pixels_sha256": "0f4818a9d5694a414ae476ebbb0ec4329c9b7ac0ae7377f7ba77320ad6cfde2e",
+      "bgr_nchw_float32_sha256": "eed377364a1988456efd40169eaa663f0dce73475c23315e00cfee338233adc1",
+      "used": false
+    },
+    {
+      "source": "50--Celebration_Or_Party/50_Celebration_Or_Party_houseparty_50_19.jpg",
+      "source_sha256": "405d09b3541e46ca4e5cf6dfc8eb366f7e3400c64ee8daffc76d50feda280e41",
+      "bgr_pixels_sha256": "64185fdd46e63dfacbeaa11beb7b29f68e4d7a5306637401780c5b925d0b5b15",
+      "bgr_nchw_float32_sha256": "c6fbcae186d7f61642086bc0ec9e02aa6b469ed2f7adff6d6cef57686d932dcd",
+      "used": false
+    },
+    {
+      "source": "51--Dresses/51_Dresses_wearingdress_51_869.jpg",
+      "source_sha256": "9c28f39e29fba28037243274351fb606bb6d5eef13be7f6695606bab765d6d87",
+      "bgr_pixels_sha256": "d1a534d97a2de7d6cdbabb5a293cc4583751de0012324efb89b05c2141a94770",
+      "bgr_nchw_float32_sha256": "5302c03616568c9df2ed5f684057d5c8940bcf4566988b82caaba576de9443e0",
+      "used": false
+    },
+    {
+      "source": "52--Photographers/52_Photographers_photographertakingphoto_52_125.jpg",
+      "source_sha256": "f53e87bf335163cc0f4283ba54b69b0b257e949c3cc7240fef3fe9a17de378b5",
+      "bgr_pixels_sha256": "dfcd42ff9673121635a0ec814c53ebbe196edeec006c4660512dd2fa231f1186",
+      "bgr_nchw_float32_sha256": "425b1a36e6f799cd4f83feb89c7f6aec32050452323782239f9b5ecb34f6891d",
+      "used": false
+    },
+    {
+      "source": "53--Raid/53_Raid_policeraid_53_385.jpg",
+      "source_sha256": "7903b1b806ac9f4cddde7c5e3b87eb12b955c2a2a3cb19413a32f23ffbd49ea0",
+      "bgr_pixels_sha256": "aa3b6a9f17b4b2acef200a81f360a61156dcb0030479bdbfe5d9aa2e33db0c38",
+      "bgr_nchw_float32_sha256": "62f3d34e8e4c26a1d41dc17f61db0837df8c695389369d6ffe9b1c9e612a30ea",
+      "used": false
+    },
+    {
+      "source": "54--Rescue/54_Rescue_firemanrescue_54_814.jpg",
+      "source_sha256": "29f4c461e55e622b71fe06d4e0c97000685c17b1b1fe693fd0d767e6a24ed30a",
+      "bgr_pixels_sha256": "c486d888094ba50f6b07f45051f6d613ba882666e6d177d0d15025e0ef5d78c5",
+      "bgr_nchw_float32_sha256": "7ffdaacffaa4a902638aa822980ec0b59e55e84cada850f6ee740e2da355aa1d",
+      "used": false
+    },
+    {
+      "source": "55--Sports_Coach_Trainer/55_Sports_Coach_Trainer_sportcoaching_55_686.jpg",
+      "source_sha256": "c0fcfff9855c5a1eba4beff225b80c96c888b862d59e0892efca79e55eb7309e",
+      "bgr_pixels_sha256": "4bbaa29f6b67abb0eac6f7dd9419235a5d54391e3a0f02be4ef21364040004cf",
+      "bgr_nchw_float32_sha256": "ed39a514416dff98b56f081e8b8a2385700381ae9b1f3c1c2d70256c34d050e4",
+      "used": false
+    },
+    {
+      "source": "56--Voter/56_Voter_peoplevoting_56_946.jpg",
+      "source_sha256": "4d7f2bd45abad7112e36fb6036090ab3895f64649a3be0c72010bcaf7fc712fb",
+      "bgr_pixels_sha256": "3004c94f87dc560df11f1aa8c5f0ac658cd46036e989b5cb9941ee3d4bf46353",
+      "bgr_nchw_float32_sha256": "4ad9832aa0309d2ed86806ebad0ff354501a007ffed23c8bba6966872d5aa2b0",
+      "used": false
+    },
+    {
+      "source": "57--Angler/57_Angler_peoplefishing_57_589.jpg",
+      "source_sha256": "501160c3fbd9ac88f5888d500446cfd2162cc37f2443417054ccaa81b51285ad",
+      "bgr_pixels_sha256": "20c9d6c96434dee4ab857c0c2d11bc514caa8a8b97edca57ec4de75a5e223734",
+      "bgr_nchw_float32_sha256": "d52f86c13441bf86d9178a1f322d7ca28ac530bd09d1df8aac0e401ff094c444",
+      "used": false
+    },
+    {
+      "source": "58--Hockey/58_Hockey_icehockey_puck_58_403.jpg",
+      "source_sha256": "e0a25e7d64b7a05841a95c25194ef3375c6f321305ae238b05b60af42e0e094a",
+      "bgr_pixels_sha256": "61de33d75f7bcef6a96399e11031cdc8627bda741f66ee12b38ea485df285911",
+      "bgr_nchw_float32_sha256": "d09ebbf5fa4de91ad4e77c6363d2142d2ae0dc9c4544b83e01612af15d67360c",
+      "used": false
+    },
+    {
+      "source": "59--people--driving--car/59_peopledrivingcar_peopledrivingcar_59_592.jpg",
+      "source_sha256": "2a6655a8a91d19ec2bd7c6008506c02a77123efd8b89c95ab3d03175f5b9bf07",
+      "bgr_pixels_sha256": "402ce392964875015c1692b4594c2ebc714a7b38958b6b71ae43c046e3618fd1",
+      "bgr_nchw_float32_sha256": "30743eb6642475134b4a33229af126dadd0411133e146ff6ea82eabc4290cdd3",
+      "used": false
+    },
+    {
+      "source": "6--Funeral/6_Funeral_Funeral_6_1005.jpg",
+      "source_sha256": "c42918f735382cb0865118a22e5cd76e7197f0cbc53fd4be7b7a48e94bc33862",
+      "bgr_pixels_sha256": "1d39be70ac30b06972fb7afb9aa15e2cbbff8fcfcb46b2cd960fc4255f7ed8d2",
+      "bgr_nchw_float32_sha256": "3b02b2a4cb567df1482551ded1a802f8ad2bda1949b58ad7b92081201427d32b",
+      "used": false
+    },
+    {
+      "source": "61--Street_Battle/61_Street_Battle_streetfight_61_179.jpg",
+      "source_sha256": "f5e491560c20988a2775e5814695131b4730f3671e608c67aa9453e4234b024e",
+      "bgr_pixels_sha256": "774da9f396e1ab7e39f24b129c8cd1ba5bc3b432e571be7277cf35b19287f446",
+      "bgr_nchw_float32_sha256": "6b4e8f587a9b43279847e4b9da50fe7b725f55df0f1981e6e11b19ce78966cd2",
+      "used": false
+    },
+    {
+      "source": "7--Cheering/7_Cheering_Cheering_7_884.jpg",
+      "source_sha256": "497a901b2413d80b84e5a99a825f3490724403ee7ef75a0a2a5e1e7d54d713c1",
+      "bgr_pixels_sha256": "06151ee5f9e48d2e6212469c4a0c0cdd3279394becbc0eff31ebc41531832985",
+      "bgr_nchw_float32_sha256": "3cd4042b4b12cff05e8eb6b034b19c3b46d0efeae2db7d4ce07ec6d852e9f7d8",
+      "used": false
+    },
+    {
+      "source": "8--Election_Campain/8_Election_Campain_Election_Campaign_8_218.jpg",
+      "source_sha256": "82d767dcbf15f1b8375f6aae1dc3fe253680df6bb96978d82a4fe452c2d22905",
+      "bgr_pixels_sha256": "00f5da618983bb28172e7c943526b0ed4bbe58f2717657f95ea51a1cd24404fe",
+      "bgr_nchw_float32_sha256": "42af4c77af87a84d3254b896162cac1d89d2f4a567084b81d380f953eaaa8a75",
+      "used": false
+    },
+    {
+      "source": "9--Press_Conference/9_Press_Conference_Press_Conference_9_757.jpg",
+      "source_sha256": "f7d1d3f496dd299c43c31fa93349ab03de90ee26e866d17bc43ae4f7033fe2ec",
+      "bgr_pixels_sha256": "dbecc5b44c790e153af21a92fb2fedf3edd6cd4fe743ddc9990731de4b482c16",
+      "bgr_nchw_float32_sha256": "7d26ebec37d5f34f6bdb6fa717b41e2b4ec36ce4cdee88900b4cda94d1d54073",
+      "used": false
+    },
+    {
+      "source": "0--Parade/0_Parade_marchingband_1_490.jpg",
+      "source_sha256": "b1ca0d44d61baca52a7d5066ff9151556a78c0d88ac1f7515517a4d109c22dd6",
+      "bgr_pixels_sha256": "594c5ba0988c0549939381640a3744e9ba1b14101da1c5e95b78651c04e96301",
+      "bgr_nchw_float32_sha256": "8b8fa5222719269d57fede16214b49a2f0e2aea7584d71ca34471d8a52b4f1c5",
+      "used": false
+    },
+    {
+      "source": "1--Handshaking/1_Handshaking_Handshaking_1_236.jpg",
+      "source_sha256": "54c0bf8347466ad2c3ff0df7e2d1188539d52da2a0bf586f912509db11ecb005",
+      "bgr_pixels_sha256": "72c7dcfdb8cde9c32df6bfe3262731a2f982da790edd5a85aa237f667bc4ece4",
+      "bgr_nchw_float32_sha256": "116a87078e4f63e6bd09291713f9ed4bd2b66b77aa20bbd70d410fff948af074",
+      "used": false
+    },
+    {
+      "source": "10--People_Marching/10_People_Marching_People_Marching_2_1046.jpg",
+      "source_sha256": "7030b238168157d9eae41fae48d013d0fb48c5aeefef2a459c2fed06d7eb869d",
+      "bgr_pixels_sha256": "35f669197ea7871758a3e6ac5d5227442ca71c0b2e11d442de2ff880063462b1",
+      "bgr_nchw_float32_sha256": "de85d056c53b1622e2550aa93e7b23b1b53d16da50dfd32dec83ab54b0b010cd",
+      "used": false
+    },
+    {
+      "source": "11--Meeting/11_Meeting_Meeting_11_Meeting_Meeting_11_633.jpg",
+      "source_sha256": "c4ee73872f47082f57af7b9fd279730a7d2f903824250dd3d3f8c47fbcf69069",
+      "bgr_pixels_sha256": "c5445e9c409269fc0450bb1118f9b43b4e1f61da6c8c131ce3c89bd0b296549c",
+      "bgr_nchw_float32_sha256": "49046b21830c0f556604d1d8d16b5a394e25dc11c190702216acf65800f7694e",
+      "used": false
+    },
+    {
+      "source": "12--Group/12_Group_Team_Organized_Group_12_Group_Team_Organized_Group_12_55.jpg",
+      "source_sha256": "a31ef96f314a3df13516c306d03fb3846b1ae42ad1d5d00c025437e9b74f6e69",
+      "bgr_pixels_sha256": "3c2be8274af4308a619939928b65184b8cf18a07f53d78b2823938af13c597b8",
+      "bgr_nchw_float32_sha256": "84a7c40739b98d406ee3d742646773e75455c5735f8e4126f4529c01bf949df1",
+      "used": false
+    },
+    {
+      "source": "13--Interview/13_Interview_Interview_On_Location_13_426.jpg",
+      "source_sha256": "f9b4b77473b568e4dace6db2e618389a11ee54a8fee661efc78a77895fb38211",
+      "bgr_pixels_sha256": "d23d14439bcc9ce513d32afef1a4887162c05cc7ee6945d89a161a0a4672226d",
+      "bgr_nchw_float32_sha256": "06fb8b07522afe2ce0c599396d7b38e6dbc81e621c6580427decf916b78c8030",
+      "used": false
+    },
+    {
+      "source": "14--Traffic/14_Traffic_Traffic_14_55.jpg",
+      "source_sha256": "db4a9ed8c3fca5380e5dd40929b564ade0d3a7c2919330bfcc3ef673bf605240",
+      "bgr_pixels_sha256": "a8b720663ae09b7a3229a6dc639710e789d10d85febe2967f9f50f458d4639b6",
+      "bgr_nchw_float32_sha256": "e1b3e0f82a73cf17c2141ff62ea8fe845d33912b78fea6ba5d450a1e7979a65c",
+      "used": false
+    },
+    {
+      "source": "15--Stock_Market/15_Stock_Market_Stock_Market_15_846.jpg",
+      "source_sha256": "0e5efd5e4f2faea30a27ac3bff00102fc335f080b309e45ce60e972d0240e3fa",
+      "bgr_pixels_sha256": "9c94eb2ada355b61af28913279bc349f1d5f470468425940affaf728efb4e6e7",
+      "bgr_nchw_float32_sha256": "4201f2b7cb565fc343fc1ee7eac7ad29b0be58e59cd1d09021feafde928af3bd",
+      "used": false
+    },
+    {
+      "source": "16--Award_Ceremony/16_Award_Ceremony_Awards_Ceremony_16_94.jpg",
+      "source_sha256": "daa5d97bcf84a8f2c844395c0ef08a72ca3ab4a6dba2bbdfc2bde7d1b2c1a823",
+      "bgr_pixels_sha256": "0347d6a740e6eafece8870ea6dbfc3804ab4f2adf4d0df0bcc81a9d78a162349",
+      "bgr_nchw_float32_sha256": "af24fb994f2422f739e7467e78f55851469d5041c6c01f2d3ee70060554ec937",
+      "used": false
+    },
+    {
+      "source": "17--Ceremony/17_Ceremony_Ceremony_17_227.jpg",
+      "source_sha256": "a19c1dd88019a13e4e761678eb68c15c9610458bcf69ff47e0e9f42acbeee97a",
+      "bgr_pixels_sha256": "90d4500b85ec0fddc79aff37e56a76f56cc1096e394fee84dcc4bf05817a2f9f",
+      "bgr_nchw_float32_sha256": "c48015f536d195f2390c341bd7f408dc3a77be129e738c8ac5d68ba0879a71a9",
+      "used": false
+    },
+    {
+      "source": "18--Concerts/18_Concerts_Concerts_18_1015.jpg",
+      "source_sha256": "775acc136a4dc1df6e4b44dde7250d696dd73648a0e79815fe38125d8f979605",
+      "bgr_pixels_sha256": "256c4946d27be58f29ff763f85345975bc770e2d7731cbb028fac5b09944a4f4",
+      "bgr_nchw_float32_sha256": "c5ee4df273dd384ac3d97b9a4edb5ca7cbe198a9ea28c7024f49825e09c141ed",
+      "used": false
+    },
+    {
+      "source": "19--Couple/19_Couple_Couple_19_910.jpg",
+      "source_sha256": "9102655378cd308b8092d9735b9449f02e6dd9f5c83c91ae484b379bd1f66012",
+      "bgr_pixels_sha256": "34c03e52b9ab56d56de59304ab5a2da0447281b37d4208d2096a6b8ad1e21e1d",
+      "bgr_nchw_float32_sha256": "ee93875d5654143bee24da5f0ece054f217e214b16458ecfe29bd91e588bbc55",
+      "used": false
+    },
+    {
+      "source": "2--Demonstration/2_Demonstration_Political_Rally_2_171.jpg",
+      "source_sha256": "b16d0008f4fae2ad18ace57880c6580e53032dd4712b564acf84787b20043484",
+      "bgr_pixels_sha256": "8a540dfc7533dad5ca694c88bb07690f9bb0804c346a807c5d7c71837b191d45",
+      "bgr_nchw_float32_sha256": "b43a976ecb2a8e961f3d9513a3570a60a57ccbfd70e86655ff09eafac292024a",
+      "used": false
+    },
+    {
+      "source": "20--Family_Group/20_Family_Group_Family_Group_20_109.jpg",
+      "source_sha256": "3bcf422f332313878d2e88455aad1d8ed1b5288b0d363786e12276aa9ff52449",
+      "bgr_pixels_sha256": "82516ea5bbfa358c4d11f6e4dca7b38107af541c8664ad3f5ba92ebc69da1797",
+      "bgr_nchw_float32_sha256": "231f316025bc25815c70bb8d117e9a28cfc5f4c6c44d6138c10ef3e1a6662ccb",
+      "used": false
+    },
+    {
+      "source": "21--Festival/21_Festival_Festival_21_290.jpg",
+      "source_sha256": "0817b04114b3c895beb4667245f097c63fd50514b02c621e4b885a5b823b31eb",
+      "bgr_pixels_sha256": "a3a940e223c3413fe62abbe7e1ab6c13831cd484051b844a7950be03ecc94622",
+      "bgr_nchw_float32_sha256": "3ee2d4b1c2c80a994227c63dedfaa7b9ba7581e52c9b3d75c5a6b60d4ec03216",
+      "used": false
+    },
+    {
+      "source": "22--Picnic/22_Picnic_Picnic_22_564.jpg",
+      "source_sha256": "3e96e2be126638f0b260df165522338fcad8ec695595d1dc02ec5ef3c56e821a",
+      "bgr_pixels_sha256": "72376b904ffbd42928a0b7af4a989c8ce2196dd584770fbd9cd5c5573954fec9",
+      "bgr_nchw_float32_sha256": "c6f8441c2420a5d978e9a9d0eee811f15c92becba52077fd46f719382211be87",
+      "used": false
+    },
+    {
+      "source": "23--Shoppers/23_Shoppers_Shoppers_23_364.jpg",
+      "source_sha256": "1e86426cc5cae369893c05184c2da6335fa2fa7e477aff2a1cda631ae34b7771",
+      "bgr_pixels_sha256": "d27ec76b7869630c1ef780ece5be3aa19782b81e887c26554dc77dc245e365fe",
+      "bgr_nchw_float32_sha256": "aa66e2aa4c3aa54e744d6537c3476697ba6a8b1ace1fa70498919e21863bdb38",
+      "used": false
+    },
+    {
+      "source": "24--Soldier_Firing/24_Soldier_Firing_Soldier_Firing_24_10.jpg",
+      "source_sha256": "c68748bdca8a4cda560a71f0ba555633c98c038214450fa436fa82c8725d6c6f",
+      "bgr_pixels_sha256": "bc0ad87e90c423ff37bf2f424d7e52ee849eb15669af0b808fded0a4d5893a58",
+      "bgr_nchw_float32_sha256": "94ee3a66c270a1a917d23a210174ec53ced56229ae17c0f788d101e4c5914b09",
+      "used": false
+    },
+    {
+      "source": "25--Soldier_Patrol/25_Soldier_Patrol_Soldier_Patrol_25_527.jpg",
+      "source_sha256": "e5e632491d26b6596d58a9b11495a0e642441507fd73725f4e7bdf06ee2947b6",
+      "bgr_pixels_sha256": "b681f38988dc231d631ced2370d75d0dbe39fbbdbd70d32190fba653fc06ca5a",
+      "bgr_nchw_float32_sha256": "f55210419176b7271a5d4940e4337fa47809ea7e7c22c2b07d92a927eb54da4c",
+      "used": false
+    },
+    {
+      "source": "26--Soldier_Drilling/26_Soldier_Drilling_Soldiers_Drilling_26_262.jpg",
+      "source_sha256": "5d8893eb993828c01a15c246cc39d3a6039cbfce71bd528a50f088b0f811fb3d",
+      "bgr_pixels_sha256": "cc92cd2a401ffecc60cd19273986bca9bd4b2cb5cbd0f7138362e92a1ba428cf",
+      "bgr_nchw_float32_sha256": "a6159570a70855ccf485b32f47be77c20a8aeded1fccdd92df2af8a1135adb41",
+      "used": false
+    },
+    {
+      "source": "27--Spa/27_Spa_Spa_27_225.jpg",
+      "source_sha256": "202dd196fe459e9d293de87b03fbce5f58c4a9a1c964a2dc1cae74d00ee1154d",
+      "bgr_pixels_sha256": "85385494425c4a6f413551b4b9d5a4d294292508849791f2e07c51f98347c76a",
+      "bgr_nchw_float32_sha256": "afeb715e525e5e5332393598bb4f5b3b502ec40f5354c5d68b5b94b69036a3aa",
+      "used": false
+    },
+    {
+      "source": "28--Sports_Fan/28_Sports_Fan_Sports_Fan_28_697.jpg",
+      "source_sha256": "280fbf1aa450d7a0bc976beadbd95cef1390fa21fc5027155823d8a976792339",
+      "bgr_pixels_sha256": "81e6f39f9295d6484e8abc09ce212d847666fb0b53037e1e98611ac70f70c39c",
+      "bgr_nchw_float32_sha256": "d02dec0006176ad6e916992a0e44a1e282baf8f5805cb237c6dc3e45545cccad",
+      "used": false
+    },
+    {
+      "source": "29--Students_Schoolkids/29_Students_Schoolkids_Students_Schoolkids_29_42.jpg",
+      "source_sha256": "070d8e5456fa6490a0acb422c60a42976d1e50ad857bf886b0cb40b9067213d0",
+      "bgr_pixels_sha256": "34907f707d44c4e46ab6d16f80afd5f8fa7698fb48e10fed4289c2edf6fbc68c",
+      "bgr_nchw_float32_sha256": "95fa75a2924105545fe6117453243d57fe1b36a6f8d87d0e3bcaa036344fe38f",
+      "used": false
+    },
+    {
+      "source": "3--Riot/3_Riot_Riot_3_106.jpg",
+      "source_sha256": "0d81ef93d8dceeadbff48881cf94d78dd364edaadc6c9e137fc3796ac087bf45",
+      "bgr_pixels_sha256": "01428ba283b1ef4525827ec61fca3d9b99e87802fc9a1f3cf33c1a77b679096e",
+      "bgr_nchw_float32_sha256": "a39f62586e2ac738af3684796a280003ad3d807eb10dc3a7e9b234445f421072",
+      "used": false
+    },
+    {
+      "source": "30--Surgeons/30_Surgeons_Surgeons_30_122.jpg",
+      "source_sha256": "d74342a0c43db06df9dc0bb07953d0c5efe6995acaa01f6bffa8d3f6b9511edb",
+      "bgr_pixels_sha256": "ae6dd0fd91555dc52cfdd772ca7351b192bad3d1f43dfc0b6f5682c399df05ff",
+      "bgr_nchw_float32_sha256": "0abdd7f6cf92e9668690a629ccb42669577272a18d3a891c5bb9f1514ddaf86f",
+      "used": false
+    },
+    {
+      "source": "31--Waiter_Waitress/31_Waiter_Waitress_Waiter_Waitress_31_339.jpg",
+      "source_sha256": "bae464f537278df1ea42d7e210437e2c567a62ceea9f797865239bd7fb6dcbbd",
+      "bgr_pixels_sha256": "74b68fca8762a6c989d30417bf324f56923faa871be5c49a7793db8438e45819",
+      "bgr_nchw_float32_sha256": "414fc6bca3b0f4ab4da1ef1a8d1813e01e9b776d838d3470f755649e6e90bb81",
+      "used": false
+    },
+    {
+      "source": "32--Worker_Laborer/32_Worker_Laborer_Worker_Laborer_32_692.jpg",
+      "source_sha256": "4ff797d1783896c212f68390fa2ace79bc599bb17699ba4024d551b5e1531239",
+      "bgr_pixels_sha256": "7cbd20595f1d6e40f1fec41df4b44881bef39b0192ffed9a33a3618f71196177",
+      "bgr_nchw_float32_sha256": "f58c5170acb013e00ce70808639f510b6e7128d64e88b35a2f713f98872db286",
+      "used": false
+    },
+    {
+      "source": "33--Running/33_Running_Running_33_517.jpg",
+      "source_sha256": "6cd3812b8c62d4ff96855b31095f189f9760292dc74756a68aafff1baadec16d",
+      "bgr_pixels_sha256": "0dff6f8f0f008ad5404c6c3200c670da4eb94357158d0e52f167a680c05bc0e9",
+      "bgr_nchw_float32_sha256": "bb838d9e45dbd3daae446a3e2d5d6e5d2d63d07884b94c9337a220a7523c7e19",
+      "used": false
+    },
+    {
+      "source": "34--Baseball/34_Baseball_Baseball_34_622.jpg",
+      "source_sha256": "541dc3521c42e3cabfcd5321e802c45890c1d5e2fa4fcd9c47cbe1c4a93c749b",
+      "bgr_pixels_sha256": "427abf5c0d13bea54e3e09b985eb36d12181b27f706dba761a7522fcb5ce2c55",
+      "bgr_nchw_float32_sha256": "f3241e1d6c916897ff93f5b83b0ff1708fd0d15303dde7e9f09a2f31c644cfcc",
+      "used": false
+    },
+    {
+      "source": "35--Basketball/35_Basketball_playingbasketball_35_566.jpg",
+      "source_sha256": "64ec7e1bd8de99443820d256a1cb344a1a5d2bc6c1aa7d7bf1b7e34f3d54fe45",
+      "bgr_pixels_sha256": "112d348aa97dfaa293d4c0ed0cd2203ac83675ef51989821ae7b8c7abf60e5cf",
+      "bgr_nchw_float32_sha256": "d1f5576e52e5b430bc30593b08f5c2b6526b24a4ddb915e66165d3985b54bffa",
+      "used": false
+    },
+    {
+      "source": "36--Football/36_Football_americanfootball_ball_36_25.jpg",
+      "source_sha256": "81df16bf8140a88f375bd298e2de2636244beaf191ca26118a4900a5f7b09909",
+      "bgr_pixels_sha256": "6e234f97a1a6b11a8b6e878756fee3715024af7b7bc63816d2000f0d61c732ba",
+      "bgr_nchw_float32_sha256": "836f47d880414a9cb176bfd3a8ee4b451d450ede237837f3639d22680ebcb24f",
+      "used": false
+    },
+    {
+      "source": "37--Soccer/37_Soccer_Soccer_37_655.jpg",
+      "source_sha256": "d687a7f476d6598da61c0ee9ecfe8418373e3a0f0cb18e7b7f1a967bc59f955f",
+      "bgr_pixels_sha256": "9a61cf38fd35cb3d5ebbd498bf6413d8526e6f56c8b8c7064ab6e5e5a0200bda",
+      "bgr_nchw_float32_sha256": "06af2e58545e1c6b13b9476dbc2b4ea9b7385d9cbbf2b1d09d5ff6c3fbf2ff7c",
+      "used": false
+    },
+    {
+      "source": "38--Tennis/38_Tennis_Tennis_38_128.jpg",
+      "source_sha256": "dd74a60fd26cb0132e162d1bf293da8d72d4a104d3f58a99d3b25e8345a2c041",
+      "bgr_pixels_sha256": "fecc2be6a3a05451e9f09e51bb7bb5334b53d5dff7c75261de518f81c6675b88",
+      "bgr_nchw_float32_sha256": "b916b73b1bc4b21d8eb192bbee8c06201040839f36f65b248a578e2654edc9ec",
+      "used": false
+    },
+    {
+      "source": "39--Ice_Skating/39_Ice_Skating_iceskiing_39_777.jpg",
+      "source_sha256": "aeb929dc19950fa0b63768a8efdfe141b209df1a975d1e951af37cae2b553874",
+      "bgr_pixels_sha256": "3f98493297ff6fe90b6cfdfa996e2a480d3c35ed184ea16b326bd82cf700c52f",
+      "bgr_nchw_float32_sha256": "534782353b79f9e8ade3e7289d4e41a646df62f5054d26ab9504fec27d8df7d5",
+      "used": false
+    },
+    {
+      "source": "4--Dancing/4_Dancing_Dancing_4_489.jpg",
+      "source_sha256": "0343059fd020ec472ef7007fc65412aad286281ce550d4f291bb0700d5a4bad0",
+      "bgr_pixels_sha256": "af6b596fd6694c7d2a980c85a0b7d6bb25e24d65425eeddfe28bc48d27b7a7c7",
+      "bgr_nchw_float32_sha256": "77db7bc28f5b7f52c677e6e33507a552bea83f3ca4e2be28712822a46e46eea4",
+      "used": false
+    },
+    {
+      "source": "40--Gymnastics/40_Gymnastics_Gymnastics_40_668.jpg",
+      "source_sha256": "3d75772b1ee089b901ac73bdd1e835cb16f4a4074a2f5df4034157505558ab22",
+      "bgr_pixels_sha256": "7fe5d78efb75149b3869a7f125627190077a7c58b7f8d07dee455cddf5d230f8",
+      "bgr_nchw_float32_sha256": "d639ed83ec9c79e181efb08df0c1277ac3ae9ba0bb4b509cc32fee86b8c0186d",
+      "used": false
+    },
+    {
+      "source": "41--Swimming/41_Swimming_Swimming_41_699.jpg",
+      "source_sha256": "ba08ac1897bab3a05cd36074bc9cc02618ecacc23ca5b5d15da4ed753022a0b8",
+      "bgr_pixels_sha256": "7d4841c72f6181c7dbdb4b8a96c78b94933638ac7782b767ed303bb2843fcf29",
+      "bgr_nchw_float32_sha256": "b1c27cdede3d43b7da8bf8b15b64db2bf59c70b7579ac5b569b86874b62486e4",
+      "used": false
+    },
+    {
+      "source": "42--Car_Racing/42_Car_Racing_Nascar_42_900.jpg",
+      "source_sha256": "579361890f75621e602c36428189feaa0177568333cc9c0c6cc76cae20f03d3a",
+      "bgr_pixels_sha256": "9494a3710c219c1e097164e04fefd14cdf334e837fdc44aea54e18fc505a0253",
+      "bgr_nchw_float32_sha256": "012a68726567bb0a258b73eeab316318ca638160054672b8e36110a045b827d3",
+      "used": false
+    },
+    {
+      "source": "43--Row_Boat/43_Row_Boat_Canoe_43_325.jpg",
+      "source_sha256": "b87fecdf6366734b871b8077fe737b47cccd13d83aae58d0e9630ab83909fe92",
+      "bgr_pixels_sha256": "cbb9fbac5009e7ed0e5a20878c431e85ce1b022782516531ed15769e1211f3cc",
+      "bgr_nchw_float32_sha256": "bbfd08d3f9acaef67b8ae99bc9a554f2f80bcf7172e2541ff3bbf4483aaeb8fc",
+      "used": false
+    },
+    {
+      "source": "44--Aerobics/44_Aerobics_Aerobics_44_407.jpg",
+      "source_sha256": "0ebc6b963856c36d044ea602e8acd1b5e7c234224db88ea68cf697422835d6db",
+      "bgr_pixels_sha256": "5e73d1cf73d924d6056169a9488f070ad7de666e1ae76dd4614aee9a8fda0344",
+      "bgr_nchw_float32_sha256": "ec3298e846f88f5615baa0d6329a219cd50a09061af099a677223889f5063191",
+      "used": false
+    },
+    {
+      "source": "45--Balloonist/45_Balloonist_Balloonist_45_550.jpg",
+      "source_sha256": "4d914fb6445464a3630716aca5658afb8b6ccf42249428e5347adecd761ef95a",
+      "bgr_pixels_sha256": "55eca425b073ea975400f333cb845cc8b0c3faf01ea9c80361d1d708c75e4b76",
+      "bgr_nchw_float32_sha256": "87964aa7b09fb46c379b30f0244ffd3cc382a93a7cabe17328c194b85267329a",
+      "used": false
+    },
+    {
+      "source": "46--Jockey/46_Jockey_Jockey_46_79.jpg",
+      "source_sha256": "fd4cf5f3bb1fef708dc0331394b31bb632e812287ea1261080c5e09ebfe52b70",
+      "bgr_pixels_sha256": "ac6a084d9af96d8cf616288130ef93707db2e57a0923353d0fcba625f6e3fea1",
+      "bgr_nchw_float32_sha256": "4dfd14b8a90c29574575903b9681eb02983e9062e50f549ad4366f27e5dc5ff7",
+      "used": false
+    },
+    {
+      "source": "47--Matador_Bullfighter/47_Matador_Bullfighter_matadorbullfighting_47_19.jpg",
+      "source_sha256": "365a397e384dd2bd45afca97267bbf47669389bcb0dda95f3f1a8f1a0f76e4a2",
+      "bgr_pixels_sha256": "a064ac25af35b39adc23fb54133e24367c6945da175903f0954ae01da735a9a0",
+      "bgr_nchw_float32_sha256": "ca09d6b890bafc243b90d46cdff5582fe3aa6a48dd7ce4257e5985346d0956fa",
+      "used": false
+    },
+    {
+      "source": "48--Parachutist_Paratrooper/48_Parachutist_Paratrooper_Parachutist_Paratrooper_48_122.jpg",
+      "source_sha256": "3ecb58fd58d37b31dd401512eb25ef043e734e5274320304d2e13c9edea5bd6c",
+      "bgr_pixels_sha256": "f29688cd3781e705aeb3789e2bfe96da3eca65da23b966054b1fbc293ca6b084",
+      "bgr_nchw_float32_sha256": "c0e13721e4a5e6cf7c024ff487e7295e77c585c4fee452b1abf9fe59915cb990",
+      "used": false
+    },
+    {
+      "source": "49--Greeting/49_Greeting_peoplegreeting_49_948.jpg",
+      "source_sha256": "003cd0ffe340ae2fa66e3f5a5eb799247f0a4d30a0d61e6267c28d8dd0ebc65b",
+      "bgr_pixels_sha256": "74b48ce37b4088f6de30482bc9033e8f73bebb5e6c1fb4208205780ad86dc700",
+      "bgr_nchw_float32_sha256": "67e029e4527be8cd58971704d8f40c6766a3ea84a1e0e7aba700927b18db342a",
+      "used": false
+    },
+    {
+      "source": "5--Car_Accident/5_Car_Accident_Car_Crash_5_133.jpg",
+      "source_sha256": "c88083d03713fe7f33b8d0a886b88799de9b32be96ae2b482de1981f6aa568f2",
+      "bgr_pixels_sha256": "2c8aceaa1fcc25091b33cd28724a8734f8e335f8778152b30789f18bcbff23b3",
+      "bgr_nchw_float32_sha256": "8c644f01e11eb5dfbdf8e09383366437edbd6aebdc94b525c276197cdb56f23e",
+      "used": false
+    },
+    {
+      "source": "50--Celebration_Or_Party/50_Celebration_Or_Party_houseparty_50_679.jpg",
+      "source_sha256": "70883c5226ebcaa096fc98f5b6ddb0316ffe792ff3f5ae9e4ef47233fda8935d",
+      "bgr_pixels_sha256": "4df9d92a8d6b7aa2aa9b02ea46e00b61b53b73092bbfd69d65cccd2ac5e2917f",
+      "bgr_nchw_float32_sha256": "763f4e10811177c0122f479bec69fcd5d992aaa4ab13c6fb7f6e2390a497d68e",
+      "used": false
+    },
+    {
+      "source": "51--Dresses/51_Dresses_wearingdress_51_280.jpg",
+      "source_sha256": "29bcc1cba022e2be0d3aa15d99423b63875188b2303e06e98caaacfd24c2aace",
+      "bgr_pixels_sha256": "f06335b072711a1cf846741a2783b6ec7001519179baa24da4ddb773a2d2fc28",
+      "bgr_nchw_float32_sha256": "4a2a215b1841421c55bd70795c130988886d26e98efd517ce4c2aa565118f7cd",
+      "used": false
+    },
+    {
+      "source": "52--Photographers/52_Photographers_taketouristphotos_52_288.jpg",
+      "source_sha256": "76cf1f804a0bd21b0ffa8c5569bae491e13536972d93113eef21e8f209443065",
+      "bgr_pixels_sha256": "a0f41d6672887fe43da5bc58a3affc259a7e30c6bfb6b4dba12edbc5db32d4fb",
+      "bgr_nchw_float32_sha256": "2774bd1d0bde91b630040f2f7854c4cba07327d21a4330b135b0ce035db5b914",
+      "used": false
+    },
+    {
+      "source": "53--Raid/53_Raid_policeraid_53_805.jpg",
+      "source_sha256": "395329b08530d25ed4d1567f95bd40fcc1651de130626c427501f25bef2e5491",
+      "bgr_pixels_sha256": "43ada6e4eec25f1c7c33615f8cecc3799d1d5755862b3fb26034508ed09b9d40",
+      "bgr_nchw_float32_sha256": "50a7ba8aa2b45f79513da5dc00a59c0eab374962e2044c9881404aeb0d788549",
+      "used": false
+    },
+    {
+      "source": "54--Rescue/54_Rescue_rescuepeople_54_531.jpg",
+      "source_sha256": "abcb6a30226d92e2e2d009d54358c58251bc834f70d0dd32227d0df2d1f0aee2",
+      "bgr_pixels_sha256": "bf091fda7ee1eb45524d9411bed561195041cc6966e71ef2d24f6baac7f0ab6f",
+      "bgr_nchw_float32_sha256": "5fe017f335ed1dc5eb0582f40f25e4deecfdba53f38e658fa617fa291ad2e11e",
+      "used": false
+    },
+    {
+      "source": "55--Sports_Coach_Trainer/55_Sports_Coach_Trainer_sportcoaching_55_523.jpg",
+      "source_sha256": "d8ec5c581ab9c7eeb994630ab2976ebab821218c242cc982d11f5f884f5b4660",
+      "bgr_pixels_sha256": "613d1b3ad438c6310bc61478dbb8095b4e877de77c9f942d50c761b0080ec6a9",
+      "bgr_nchw_float32_sha256": "9ed110acc36ffe7e7134bbe7b5e02a46cfa3ed96d58c45eba860708ec2f13f33",
+      "used": false
+    },
+    {
+      "source": "56--Voter/56_Voter_peoplevoting_56_228.jpg",
+      "source_sha256": "5dfb3f5a44ccfe262644ae6a4095c4b7785634714f8a493cc1c3a5b5e4a030fb",
+      "bgr_pixels_sha256": "8ffbbfa28c1413081c0fe1a8bf5771bce65bc8b752cc7fe37abe5866efd10a65",
+      "bgr_nchw_float32_sha256": "c547ff3dde3dd474beb25ddbf38c7426198f9e087a8fedd20042e29a217ac570",
+      "used": false
+    },
+    {
+      "source": "57--Angler/57_Angler_peoplefishing_57_600.jpg",
+      "source_sha256": "34c70516e560fdb4ea1f2a166eb922abd9b57cb26ee7bbdb21e1289e3c58feb4",
+      "bgr_pixels_sha256": "264609202d8d604c19b55d26571c70c8844697889c9d74e7fb06c161735aa9c5",
+      "bgr_nchw_float32_sha256": "ac129b28695c33424cf87910ca152552b6e97223c2c4aaa83b87d36f273cd5b5",
+      "used": false
+    },
+    {
+      "source": "58--Hockey/58_Hockey_icehockey_puck_58_248.jpg",
+      "source_sha256": "6b5af830e87da2e9c298e0c2540942ca9549b7e429ad9462dd26559435f391ca",
+      "bgr_pixels_sha256": "ce0190f620f85bf7a7061c3209140e3de99fcce4f5ed504fc4ce43a565c50fb4",
+      "bgr_nchw_float32_sha256": "2ca560cb136a528ee2ab9653e915c17bd55d955d993d17917e6568aa2ebd47c5",
+      "used": false
+    },
+    {
+      "source": "59--people--driving--car/59_peopledrivingcar_peopledrivingcar_59_906.jpg",
+      "source_sha256": "b0de98bf2160deb686a3b494a5b07a4cd10c3e29f4e04a3a7a3bbd4be389d0f7",
+      "bgr_pixels_sha256": "4d08fcab017039d02dbff8c3b9c6cef44b5fa3cb3a9aa7bd779d2e84db9a65a3",
+      "bgr_nchw_float32_sha256": "8aad2886f218ccbbf002ee24806079cf9821e3b59404a905e868a25f10df28f2",
+      "used": false
+    },
+    {
+      "source": "6--Funeral/6_Funeral_Funeral_6_461.jpg",
+      "source_sha256": "12a1fc33c58e5342edbf8439b71cc295019abafbebb0a723c44ac88b1ef0f897",
+      "bgr_pixels_sha256": "dedbada594d37051c92f2f041cbabb6e2a4a9eea900512d79b13f206be09c9d0",
+      "bgr_nchw_float32_sha256": "f739d4c6298c1c14bc8a6fb1fe927735c6a4ae056e670f0f3bb1d59c2173153a",
+      "used": false
+    },
+    {
+      "source": "61--Street_Battle/61_Street_Battle_streetfight_61_703.jpg",
+      "source_sha256": "6a4eeec2877de7d5248680eac024588ded15021a5c05385567721a1bf0b3a79d",
+      "bgr_pixels_sha256": "b1bd79d6067fda7775597c493eadf6de8ae1fabd0d6f689719a0279b27c3c10a",
+      "bgr_nchw_float32_sha256": "71e34a59e4dbd0dad03a84426be41377a37683212e13bc049a1da3074f9343db",
+      "used": false
+    },
+    {
+      "source": "7--Cheering/7_Cheering_Cheering_7_118.jpg",
+      "source_sha256": "f5cb2d4156cc9675355bd8fe1dcdcd538a8925e4e1911b569a407c77cce17b00",
+      "bgr_pixels_sha256": "f20b595767899f3fd2805734f808b8260d0c79096533b82f8a24789fc5102370",
+      "bgr_nchw_float32_sha256": "0d6626f5134e7d1184b1570293015b10ced611d3ba9dad949033867814ce1970",
+      "used": false
+    },
+    {
+      "source": "8--Election_Campain/8_Election_Campain_Election_Campaign_8_86.jpg",
+      "source_sha256": "3555ce558141efe9bf1025610327ee6a66fd8e8c92f10338f1379c1ffba2e4f8",
+      "bgr_pixels_sha256": "f90cf00b443efe7f5d6ce319c1dc23df7e40733ddc822d6d9ed362786b729ea4",
+      "bgr_nchw_float32_sha256": "8e44c6924e5a02518ef4a23477fcfb99ea4107e671caa556f3b77d2193e059a9",
+      "used": false
+    },
+    {
+      "source": "9--Press_Conference/9_Press_Conference_Press_Conference_9_147.jpg",
+      "source_sha256": "de3155b27a3ce2a03a4253d2517b11945835b728493dd2770a3eb3866d275ac8",
+      "bgr_pixels_sha256": "272d1fe8fdb82ba7a7b6d666afe4b33f1742beb426aa48f596cae518b78fc091",
+      "bgr_nchw_float32_sha256": "3e5d73293d46f4b8f6bf5ee7066d451d528941dd51d5d905aff55d69a274f08d",
+      "used": false
+    },
+    {
+      "source": "0--Parade/0_Parade_Parade_0_353.jpg",
+      "source_sha256": "49c9819e7d0aa01119c0ed35d712264212a196146fa4d125b12a61e116dd0ba9",
+      "bgr_pixels_sha256": "1a9e3fc40c881e68a59ddb20526ebf3157b8a99095086104ca6155604724bfaf",
+      "bgr_nchw_float32_sha256": "464c314d64839753b04ce72839e271d8a052c8366fdfe995b6c5e759d27c5143",
+      "used": false
+    },
+    {
+      "source": "1--Handshaking/1_Handshaking_Handshaking_1_602.jpg",
+      "source_sha256": "1b598a203221e63f300ee524523aee7d79c6fc6c7ea3b4beda11e0ba59e07406",
+      "bgr_pixels_sha256": "b597ef1d495a0ba759d7a451bac4e1cd7b7ee086de8dd5e12176d9a7d3f7a32a",
+      "bgr_nchw_float32_sha256": "b3ed8fb20be8e1a4ab7191463a4040262e9fdafd080cfae93b74ef89f38d0f48",
+      "used": false
+    },
+    {
+      "source": "10--People_Marching/10_People_Marching_People_Marching_2_591.jpg",
+      "source_sha256": "4b4a9fec029d4b273055aa5802c4e49ed7e3eb926fd4fd54da0f7070fe5c27df",
+      "bgr_pixels_sha256": "4363b3474361c651d9d7950367514fb6319c2219c2fcfd9b998c88f6476a372c",
+      "bgr_nchw_float32_sha256": "8345ec5b6ea419c4e795c5ea252dbbfc6963b59cce4d53a259b38c79a1e0b32b",
+      "used": false
+    },
+    {
+      "source": "11--Meeting/11_Meeting_Meeting_11_Meeting_Meeting_11_349.jpg",
+      "source_sha256": "20069e1aa4b7ee01156ff6119f6acd683738ed2bc9d1da031f360a6400aee6c3",
+      "bgr_pixels_sha256": "b45cf132424f9b80d931a26b8bd416f63de5d6257bdb75e668eb548c7414d1aa",
+      "bgr_nchw_float32_sha256": "a7589341d38ff4fb6c7264207b4ece5ad5af0bcf7bc42e71791dec913a369eac",
+      "used": false
+    },
+    {
+      "source": "12--Group/12_Group_Large_Group_12_Group_Large_Group_12_276.jpg",
+      "source_sha256": "2f2ce4d19d955db600767ed387b014d8a8838425be23e98df0db3a0a8d4a6ee0",
+      "bgr_pixels_sha256": "ef0db86787bd0950304cb94c7c14a1e557de8dfff8e2e7633149ef3bc90d0010",
+      "bgr_nchw_float32_sha256": "48577bd209f509c826c15dd43fe94d773710cad75b942c4cbfc1ffac4bacd1a7",
+      "used": false
+    },
+    {
+      "source": "13--Interview/13_Interview_Interview_On_Location_13_940.jpg",
+      "source_sha256": "6419b315006b470515e4e06b67748ff91f4c87d78d4d0db64104906f6ae7ac12",
+      "bgr_pixels_sha256": "b368a5f3c03263c2bfb25a2cc9344d17298736a7e5f2133a6602554e297f1a07",
+      "bgr_nchw_float32_sha256": "05692dc91513790941834b42a8e695dca7976df5b90ea8cdea8d74701e440071",
+      "used": false
+    },
+    {
+      "source": "14--Traffic/14_Traffic_Traffic_14_728.jpg",
+      "source_sha256": "ea72bbf67bb27119aedfeca6497f8d4084d631f010f4437c13eab4bc0fd715be",
+      "bgr_pixels_sha256": "df22ffab0c8827a3a8e82c81386357ba4abb44d434ba04f89c5b2c8a3568b715",
+      "bgr_nchw_float32_sha256": "9c991fac6a961ba8d13a5d652483447ae7eabc873aaf7eddf40c977b46e38d93",
+      "used": false
+    },
+    {
+      "source": "15--Stock_Market/15_Stock_Market_Stock_Market_15_301.jpg",
+      "source_sha256": "c8e9e2fe5834b4c752460b9d79b498487fb527f49e602fcc60399abb06e870cd",
+      "bgr_pixels_sha256": "ab194963d3b36c9c95d9842661822d96f28f4a7ce3b8d47784dd24b8fa372d45",
+      "bgr_nchw_float32_sha256": "7f594b57f115f116e27b68f5e3c7ee64e74315efce2c4c22bec9bb39acb094c7",
+      "used": false
+    },
+    {
+      "source": "16--Award_Ceremony/16_Award_Ceremony_Awards_Ceremony_16_195.jpg",
+      "source_sha256": "c8bb815c0080d45dd31bbd2fcfee87711e5621f53858a07f791abf2b5dd8ebd0",
+      "bgr_pixels_sha256": "639fa182c2c2ac63b6edb8fd5db1410b8820a323365e2dc828b56654fc57a883",
+      "bgr_nchw_float32_sha256": "03570c856edaf0426a140d0a23258cb387dec8375633c7c199c42fb91907cd8b",
+      "used": false
+    },
+    {
+      "source": "17--Ceremony/17_Ceremony_Ceremony_17_852.jpg",
+      "source_sha256": "a5e6ded6f0e199d7364ab8489671ce5f04cef83784c343817aefb3d040340207",
+      "bgr_pixels_sha256": "ab51ccda71cf21b1ab17cb841deb354867a75266a6f4e06b0f1e46f68cc584cd",
+      "bgr_nchw_float32_sha256": "0d2f09d09923afe071ca6138693ca5c1fe5d1ef3506d365799bc52e2ef3359bd",
+      "used": false
+    },
+    {
+      "source": "18--Concerts/18_Concerts_Concerts_18_504.jpg",
+      "source_sha256": "10ffcbda4480553d0444177bff5a9c17b6cb9eceeede6e5abb21b1f8c60cb667",
+      "bgr_pixels_sha256": "7eafd53bc490d6b1c78cfef9d21decf7f8a794ff29ab3dd04d1755db39550918",
+      "bgr_nchw_float32_sha256": "8ed00018b38ee9a4dbdb1bf6fdb4f3c66d36942a6555010faf19c773f2a10bf6",
+      "used": false
+    },
+    {
+      "source": "19--Couple/19_Couple_Couple_19_514.jpg",
+      "source_sha256": "a3f50266ac760b515256572cfa8dd27d508414e7bef174ffd0de0f000974169c",
+      "bgr_pixels_sha256": "ac8f9b51f143fb6fc0addd2b69ff5f8e593dc62b846fb6e15169dd39791af86c",
+      "bgr_nchw_float32_sha256": "6d79b6f2d6bc9148c72b31f9617d2ca9f7bed8dbb4c0c4491604f44bf6c749c8",
+      "used": false
+    }
+  ]
+}

@@ -1,0 +1,623 @@
+{
+  "protocol": {
+    "nms": 0.45,
+    "matching_iou": 0.5,
+    "iou_pixels": "inclusive +1 in 320x240",
+    "score_floor": 0.02,
+    "tied_scores": "grouped before precision-recall integral",
+    "max_false_positives": 2
+  },
+  "input_data": {
+    "calibration_count": 256,
+    "tensor_pack_sha256": "89b68f19f6a579ed3f3dc7bfc439c869aae0124f7d51584958f889be014a9a0c",
+    "jpeg_name_overlap": 0,
+    "jpeg_sha_overlap": 0,
+    "pixel_sha_overlap": 0,
+    "business_images": 120,
+    "business_faces": 194,
+    "business_manifest_sha256": "58ee3da90b04da6f63a69190b0e6d71e303d7d018530cdac3ad0911ebfa8d72a",
+    "business_pack_sha256": "19d9e2ed87e6c69c64f556a878851c4d386fbcaeb47589af394609e2b97d60fd",
+    "business_use": "历史回归评分；不进入校准、重建优化或超参数选择",
+    "optimization_selection": "固定使用库默认TQT500步/lr1e-5/block4；块内按独立校准重建损失接受或回滚"
+  },
+  "historical_regression_only": true,
+  "min_ap50": 0.7209,
+  "min_hits": 86,
+  "models": {
+    "b2": {
+      "checkpoint_sha256": "24f5ca556f2abcbf1eefe1a0cf9f52aa4db6855c76413a8ba137cb4eed7f4e49",
+      "onnx_sha256": "2c5a6472211919520eb6c9b182fe275e822f531516f55f7d5c4b39e5c8127dd1",
+      "simplified_onnx_sha256": "3429ffbb142e361b3deee1c2f50a3561c192a14e22177e1932ce5fd6e5aeeb9f",
+      "onnxsim_version": "0.4.36",
+      "training_internal_best_ap50_percent": 35.5237,
+      "epoch": 250,
+      "official_wider_fp32_320": {
+        "Easy": 0.8282656543223207,
+        "Medium": 0.7449555601862041,
+        "Hard": 0.4541440076402663
+      },
+      "business_ort_fp32_128x96": {
+        "ap50": 0.7254511788835702,
+        "map50_95": 0.383441790607355,
+        "at_most_2_fp": {
+          "threshold": 0.7483459711074829,
+          "hits": 95,
+          "fp": 2
+        }
+      },
+      "host_s3_w8a8": {
+        "baseline_mse": {
+          "metrics": {
+            "ap50": 0.692041741164288,
+            "map50_95": 0.35406624264287034,
+            "at_most_2_fp": {
+              "threshold": 0.5774953961372375,
+              "hits": 93,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 100,
+              "fp": 4,
+              "recall": 0.5154639175257731
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "1b10a35dfcf9a8c3f9e9d0229b99e99b4e7618bace112829ef48e35a1250e70a",
+          "model_bytes": 449232,
+          "native_sha256": "8a6613f0eda2f6f6d760059956b4f55c202e226d2d3cdb055064be68e40e6f4f",
+          "audit_sha256": "3b842776124980d23378034822afb9ae05c2337af89d5b8cd3e145251dea5f8c"
+        },
+        "tqt_batched": {
+          "metrics": {
+            "ap50": 0.7091154778714349,
+            "map50_95": 0.37525875073738013,
+            "at_most_2_fp": {
+              "threshold": 0.7879312038421631,
+              "hits": 86,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 107,
+              "fp": 16,
+              "recall": 0.5515463917525774
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "612a8a16b509398d89b797996123714100a689e146c6644c3af6e5c7ee519591",
+          "model_bytes": 449232,
+          "native_sha256": "73cdea3a7a8cd6e322fee34681fee7178966ce1399f5a690598d30e27c8e9711",
+          "audit_sha256": "23eaf34eede9fe26b64467dce0c2729c96bfe01e36991a32f745f581a0a50e54",
+          "tqt_setting": {
+            "interested_layers": [],
+            "lr": 1e-05,
+            "collecting_device": "cpu",
+            "steps": 500,
+            "is_scale_trainable": true,
+            "gamma": 0.0,
+            "block_size": 4,
+            "int_lambda": 0.0
+          },
+          "changed_parameters": 160,
+          "changed_scale_configs": 0
+        }
+      }
+    },
+    "b3a": {
+      "checkpoint_sha256": "8e8cc7772ee80f33f570217aaf342cafa8375347febaae26d8138bbb1d84f958",
+      "onnx_sha256": "255bd0076d7af9d5ed4572ac4120f0813ad1ec5fc28dfe78ae7e46c973fdd867",
+      "simplified_onnx_sha256": "64502803ea89f056ce4d26c7df1ac3c62efbf91f0e49156e02ca5a4673c26c15",
+      "onnxsim_version": "0.4.36",
+      "training_internal_best_ap50_percent": 36.0542,
+      "epoch": 38,
+      "official_wider_fp32_320": {
+        "Easy": 0.8404813462811421,
+        "Medium": 0.7639164257220653,
+        "Hard": 0.46051427189114497
+      },
+      "business_ort_fp32_128x96": {
+        "ap50": 0.7470972458493741,
+        "map50_95": 0.39143249146978465,
+        "at_most_2_fp": {
+          "threshold": 0.47644928097724915,
+          "hits": 103,
+          "fp": 2
+        }
+      },
+      "host_s3_w8a8": {
+        "baseline_mse": {
+          "metrics": {
+            "ap50": 0.6739064784575705,
+            "map50_95": 0.3491595081195342,
+            "at_most_2_fp": {
+              "threshold": 0.4532618522644043,
+              "hits": 95,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 90,
+              "fp": 1,
+              "recall": 0.4639175257731959
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -2.0,
+            "/ssh2/Concat": -4.0,
+            "/ssh2/Relu": -4.0
+          },
+          "espdl_sha256": "a423b913e1aefc03658fe2dfc1adccfe59095ed64a225cc33152fbdd61dba83e",
+          "model_bytes": 449200,
+          "native_sha256": "4fe448bc28bd33a544a5c984df1bdc166d1def9ede92bd28536e6b478cafd773",
+          "audit_sha256": "8c967e24746dbe8bd7b8bf32ec6238c1a61f6278aeaa8c82923ebc2b39a75e0b"
+        },
+        "tqt_batched": {
+          "metrics": {
+            "ap50": 0.720793532438838,
+            "map50_95": 0.3813603693393929,
+            "at_most_2_fp": {
+              "threshold": 0.5156199336051941,
+              "hits": 93,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 93,
+              "fp": 2,
+              "recall": 0.4793814432989691
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -2.0,
+            "/ssh2/Concat": -4.0,
+            "/ssh2/Relu": -4.0
+          },
+          "espdl_sha256": "72795ba20df0bcc7801e6f7f4c1f5ed6ea3307d4031c78fb8ec47bba490ebac0",
+          "model_bytes": 449200,
+          "native_sha256": "419c45e87712ae655d6a22e0cbe5a2e9945720ad12d541169debfec46e37308c",
+          "audit_sha256": "b89552d9ca5ed65c3e0d6639bded135fbcd9bed5643d358533037c6199d7d687",
+          "tqt_setting": {
+            "interested_layers": [],
+            "lr": 1e-05,
+            "collecting_device": "cpu",
+            "steps": 500,
+            "is_scale_trainable": true,
+            "gamma": 0.0,
+            "block_size": 4,
+            "int_lambda": 0.0
+          },
+          "changed_parameters": 160,
+          "changed_scale_configs": 0
+        },
+        "lock_add": {
+          "metrics": {
+            "ap50": 0.6643861470759224,
+            "map50_95": 0.34974284385914667,
+            "at_most_2_fp": {
+              "threshold": 0.4843800365924835,
+              "hits": 91,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 89,
+              "fp": 2,
+              "recall": 0.4587628865979381
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -4.0,
+            "/ssh2/Relu": -4.0
+          },
+          "espdl_sha256": "39ce3912af88b102a2762d5077a9af398753902a5d1e56a1c08b48a109be980a",
+          "model_bytes": 449232,
+          "native_sha256": "c7c5c10c7c6f35ddc28798eca2035cd6beee54b4cafbd614fc91ecd8f2a05733",
+          "audit_sha256": "515be0ca847f4395453cbaa82d3a58c3cdf1b1f6e51801b8bdfdfadb75a47295"
+        },
+        "lock_ssh": {
+          "metrics": {
+            "ap50": 0.6704822424442853,
+            "map50_95": 0.3504754472945494,
+            "at_most_2_fp": {
+              "threshold": 0.4532618522644043,
+              "hits": 95,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 92,
+              "fp": 1,
+              "recall": 0.4742268041237113
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -2.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "686c2fdafd00fc14d4944d9eae98914022486c2d283b6c8197d29737745e4e8f",
+          "model_bytes": 449232,
+          "native_sha256": "8b2c350b599da9c400c88daac378a42efb1722a312e4862ce95b603f49a023fb",
+          "audit_sha256": "57e89f56a7a4e3339fd1b2c32b25e3a3829381d2a8dc7e46171101c053fd3f92"
+        },
+        "lock_both": {
+          "metrics": {
+            "ap50": 0.6648664813225377,
+            "map50_95": 0.3486334758702365,
+            "at_most_2_fp": {
+              "threshold": 0.4843800365924835,
+              "hits": 91,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 88,
+              "fp": 2,
+              "recall": 0.4536082474226804
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "c12c4877756993783d2ae98c51470ece0fe866c70af49f3cd515d3e5da82a637",
+          "model_bytes": 449232,
+          "native_sha256": "e831abab8e00d56d1f0e7c29bd1ccb78895361b025464c14b176ba6d39a5408a",
+          "audit_sha256": "d58add99c0137db20a8a37a45aec6bc1233d5e4dcef75147ad185ffac67c76eb"
+        }
+      }
+    },
+    "b3b": {
+      "checkpoint_sha256": "402683fced218d77cf58cc7ba7a5aec9cb7ecbda55fe35b9f5f9027053e09156",
+      "onnx_sha256": "1bd3bc4b44077334897d96d7ba1f45a7101aa8788dcbae585c48d71c773f856c",
+      "simplified_onnx_sha256": "618fe9e4162eee88a98a40a6a520bfd8664dd450668cb4f4b3b016033873a2b3",
+      "onnxsim_version": "0.4.36",
+      "training_internal_best_ap50_percent": 36.1124,
+      "epoch": 7,
+      "official_wider_fp32_320": {
+        "Easy": 0.8386149309027198,
+        "Medium": 0.7615957540870664,
+        "Hard": 0.4613758640503626
+      },
+      "business_ort_fp32_128x96": {
+        "ap50": 0.7286789573839212,
+        "map50_95": 0.38437228089837194,
+        "at_most_2_fp": {
+          "threshold": 0.4842819571495056,
+          "hits": 105,
+          "fp": 2
+        }
+      },
+      "host_s3_w8a8": {
+        "baseline_mse": {
+          "metrics": {
+            "ap50": 0.7014661892186316,
+            "map50_95": 0.3600816355435975,
+            "at_most_2_fp": {
+              "threshold": 0.5156199336051941,
+              "hits": 89,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 90,
+              "fp": 3,
+              "recall": 0.4639175257731959
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "7da4f1ebfb368ef27af8aaa1929ab26f9229e869f5440b870f1a2ef1f76ea8d5",
+          "model_bytes": 449232,
+          "native_sha256": "f676e009551c699e06216f6d68b20395e8b585a286c37a0b004b3a5bc2973eb1",
+          "audit_sha256": "b934933887d8d2d6f1d391a13db72b4d1d7fd7ae7ca765bd7341b11e54aeb248"
+        },
+        "tqt_batched": {
+          "metrics": {
+            "ap50": 0.7217377514740966,
+            "map50_95": 0.37677410367410696,
+            "at_most_2_fp": {
+              "threshold": 0.4843800365924835,
+              "hits": 93,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 92,
+              "fp": 1,
+              "recall": 0.4742268041237113
+            },
+            "host_gate_pass": true,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "592f2cd7fdade9efbbddb931d054489efbfe020c22c04cdf83b2896d4fb6ac4f",
+          "model_bytes": 449232,
+          "native_sha256": "ce4738d6adc53248310877e00af623fdefebb3a2e045082d30cad8e57d4bbd21",
+          "audit_sha256": "33c2c1fca3ea60e35babcfa91b930a75fa581c1a4b00791e6acd4d744869e525",
+          "tqt_setting": {
+            "interested_layers": [],
+            "lr": 1e-05,
+            "collecting_device": "cpu",
+            "steps": 500,
+            "is_scale_trainable": true,
+            "gamma": 0.0,
+            "block_size": 4,
+            "int_lambda": 0.0
+          },
+          "changed_parameters": 160,
+          "changed_scale_configs": 0
+        }
+      }
+    },
+    "b3c": {
+      "checkpoint_sha256": "7f88a821239c59e44be41c8d335feb44054ffb2dd6edf752be5ddb8110dc28cd",
+      "onnx_sha256": "3537bdb99b2e357c3be4227472e9de868c861e19cb6dd0618a37fa1231966463",
+      "simplified_onnx_sha256": "4017af16fde50f30f4f7d82f68737ce7d4a9e74a9cff306e2b134ac441ccbf25",
+      "onnxsim_version": "0.4.36",
+      "training_internal_best_ap50_percent": 35.8899,
+      "epoch": 1,
+      "official_wider_fp32_320": {
+        "Easy": 0.8417929678852382,
+        "Medium": 0.7703363516905604,
+        "Hard": 0.4575470189415175
+      },
+      "business_ort_fp32_128x96": {
+        "ap50": 0.7595689746624317,
+        "map50_95": 0.4017340063534923,
+        "at_most_2_fp": {
+          "threshold": 0.5085428953170776,
+          "hits": 99,
+          "fp": 2
+        }
+      },
+      "host_s3_w8a8": {
+        "baseline_mse": {
+          "metrics": {
+            "ap50": 0.6688888711899624,
+            "map50_95": 0.3529498153010514,
+            "at_most_2_fp": {
+              "threshold": 0.531209409236908,
+              "hits": 82,
+              "fp": 1
+            },
+            "at_0_5": {
+              "hit": 86,
+              "fp": 4,
+              "recall": 0.44329896907216493
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -2.0,
+            "/ssh2/Concat": -4.0,
+            "/ssh2/Relu": -4.0
+          },
+          "espdl_sha256": "f5106dfe89b650c3658c0ebddd34a4fe11e746b0d1c69218d63bb6153ef119ee",
+          "model_bytes": 448864,
+          "native_sha256": "f4568cf89e33dca0cd48cb1e38224617f63488e60213570a5ec80f59e80032f8",
+          "audit_sha256": "ec290648e638a8a77cd9ce3389aa5dbdb670b276d3b993f824c3b604c91a41ac"
+        },
+        "tqt_batched": {
+          "metrics": {
+            "ap50": 0.7235254631880262,
+            "map50_95": 0.37969606056913047,
+            "at_most_2_fp": {
+              "threshold": 0.5,
+              "hits": 87,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 87,
+              "fp": 2,
+              "recall": 0.4484536082474227
+            },
+            "host_gate_pass": true,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -2.0,
+            "/ssh2/Concat": -4.0,
+            "/ssh2/Relu": -4.0
+          },
+          "espdl_sha256": "21fa2a3266edea82bfba5ae22af07eb7e8ad444a096373bc8c74aae80f32dd4d",
+          "model_bytes": 448864,
+          "native_sha256": "8da0f7d6ae4dd0e07f62da8e76167ca8692ff3f3d6ed71deb2849b4e58193021",
+          "audit_sha256": "55c042657003633b3becb784ba711765d1e12c8626bdce496379b18c8a9ce9a1",
+          "tqt_setting": {
+            "interested_layers": [],
+            "lr": 1e-05,
+            "collecting_device": "cpu",
+            "steps": 500,
+            "is_scale_trainable": true,
+            "gamma": 0.0,
+            "block_size": 4,
+            "int_lambda": 0.0
+          },
+          "changed_parameters": 160,
+          "changed_scale_configs": 0
+        },
+        "lock_add": {
+          "metrics": {
+            "ap50": 0.6818035478057158,
+            "map50_95": 0.3501506731561776,
+            "at_most_2_fp": {
+              "threshold": 0.4843800365924835,
+              "hits": 88,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 86,
+              "fp": 2,
+              "recall": 0.44329896907216493
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -4.0,
+            "/ssh2/Relu": -4.0
+          },
+          "espdl_sha256": "f23e7467975db803244376a3d1e643ebfbf49c794adb99daf5120d485158f260",
+          "model_bytes": 448864,
+          "native_sha256": "7f7dbc08b3ba6db1d352191b621abdc92448b47f5e79eef312979e2bff185f2a",
+          "audit_sha256": "d98413118db295ef4486e66d4371afe30d0cf985a55cd4ebee2625fea51147f3"
+        },
+        "lock_ssh": {
+          "metrics": {
+            "ap50": 0.6680248552214285,
+            "map50_95": 0.35466544034455116,
+            "at_most_2_fp": {
+              "threshold": 0.531209409236908,
+              "hits": 82,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 86,
+              "fp": 4,
+              "recall": 0.44329896907216493
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -2.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "da6e48902e9b79269f763827fd53114566d55fccc3e663c534d465fd0c253bad",
+          "model_bytes": 449200,
+          "native_sha256": "267775210b790e16f325f9a6556bc7225d98ca2afa7bdc2fa41a2a84fe9d66ec",
+          "audit_sha256": "8f2d769c3c888383deba57702a50c862ddef0be8435684f50b8d27be423039c1"
+        },
+        "lock_both": {
+          "metrics": {
+            "ap50": 0.681748516206317,
+            "map50_95": 0.3516165728001647,
+            "at_most_2_fp": {
+              "threshold": 0.4843800365924835,
+              "hits": 88,
+              "fp": 2
+            },
+            "at_0_5": {
+              "hit": 86,
+              "fp": 2,
+              "recall": 0.44329896907216493
+            },
+            "host_gate_pass": false,
+            "environment": "ESP-PPQ CPU 主机仿真，128x96 历史回归"
+          },
+          "exponents": {
+            "/fx/features.5/Add": -3.0,
+            "/ssh2/Concat": -3.0,
+            "/ssh2/Relu": -3.0
+          },
+          "espdl_sha256": "b2ed115d8494cc06a2a7b00ce6a5f91cf99a804eb21192b40cfb0542576e30d2",
+          "model_bytes": 449200,
+          "native_sha256": "3d22d58d3695a3f038a0bde809596d42a87d3cbbd823a16382530888fba686df",
+          "audit_sha256": "ed8ae0b58957bccb18324c1e94260dcf8329b0552bc25d649e3681c6f9b555df"
+        }
+      }
+    }
+  },
+  "host_pass": [
+    "b3b",
+    "b3c"
+  ],
+  "cores3": null,
+  "source_sha256": {
+    "RetinaFace-tiny/reports/b2_business_20261207/results.json": "c1a4a43bc6b2b541c1be107cd68d2ada07ba3075f4405376e820c24a0882a31a",
+    ".tmp_b2_attribution_20261211/b3_noeq_w8a8_results.json": "7f2bda72c7a85be7d8addda1018762fd5150a1c9563f5e444101360041da0948",
+    "retinaface_w8a8_optimization_20261211/data_contract.json": "ab12079f5079e4c69f33fa1986d205e139dd116deb887a65cf72061f82f7f92c",
+    "retinaface_w8a8_optimization_20261211/unittest_20261214.log": "47b04c938af9275fc646a1bf4446800e8eb023826fc93517f9605ad6551f7627",
+    "retinaface_w8a8_optimization_20261211/locks.log": "7bf2eafb7a73e469048565e71f8bee1ebd6b6dabc271261447282803a2ebf683",
+    "retinaface_w8a8_optimization_20261211/locks_b3a.log": "929f1376a5a50fef87b0ef5b49f85159443a673d2c11e045fac8f7cc18e58170",
+    "retinaface_w8a8_optimization_20261211/tqt_b3c_batched.log": "dfcdf6ba9057b4ca2eafcd5a38c194584a3e9e6e8bd6c69f245324266c1d998c",
+    "retinaface_w8a8_optimization_20261211/tqt_other_models.log": "3170baeb28b09ce427237c88e3c99bd59158329ae8ac84a2b769ae31c5062f4b",
+    "retinaface_w8a8_optimization_20261211/tqt_remaining.log": "b304777eb0ea424a5bd7c899c23b856f6cc8d4644aa987bf177c0d06d00cee66",
+    "retinaface_w8a8_optimization_20261211/tqt_remaining.err.log": "ee171f50cadc96a87b6fae624b56c0520160baec97a582bafb432d6f1bfb20b1",
+    "retinaface_w8a8_optimization_20261211/baselines_b3b_b2.log": "6050b6af09751c5782f5197bbae1651e2504ef1feb8533dc82816a53742a6354",
+    "retinaface_w8a8_optimization_20261211/firmware_pair/build.json": "092a8ccf52b743d0fa574ef564f5acad17ac94d591f7e6d78a918879d26b301d",
+    "retinaface_w8a8_optimization_20261211/build_pair.log": "500b59833afdaaa035c6cf45ab8f48ee9b7525eae1a9062450da38fd8e599a27",
+    "RetinaFace-tiny/scripts/quantize_espdl.py": "be602835f697b684b5a05dd7e3cdbee4b363587ebba8b60dd7cdf05699ef5dc7",
+    "retinaface_w8a8_optimization_20261211/archive_results.py": "c241dc9330877cb678e7e588fa74dc049beca7d19932d4934de86b557f1faead",
+    "retinaface_w8a8_optimization_20261211/audit_candidate.py": "70942e0a723265cc4d72f36b6d228e6251bc4d598325bb6ceab8896a9c8e8414",
+    "retinaface_w8a8_optimization_20261211/board_replay.py": "3eefcb8a98403ae45ac9aa40aaca25384151cd7036529128611c4386abd40c0a",
+    "retinaface_w8a8_optimization_20261211/build_replay.py": "4212c9cd9d484b4c227079d10e324592a01032aaba740d708385db19f956a2c3",
+    "retinaface_w8a8_optimization_20261211/eval_protocol.py": "48b8f7624bdc88e987b7c9a5efc60ba7cd5e451fe2273290e99d4d4295f84915",
+    "retinaface_w8a8_optimization_20261211/replay_data.py": "b7130a6782ed07d2c6ba3957553e58e1ed640708040605663112d6174d90131c",
+    "retinaface_w8a8_optimization_20261211/run_optimization.py": "d36850442fadc81863c289d4b57cc79aebc0a7ca6b03a8bffde901bcad257376",
+    "retinaface_w8a8_optimization_20261211/score_board.py": "f2f9acffab221292739792088538946e3884e8117af11ec29c4c971c0977c105",
+    "retinaface_w8a8_optimization_20261211/replay.cpp": "176db449c351fba1c31c8034e257df41755655c280ebe536cd1c1d36ee7e39be",
+    "offline_54_retinaface_20261211/b2/train-b2-250.log": "1c081ec1165ebed44b338f1315b88760cb146ae26e45258ce4bedffe6b797ac7",
+    "offline_54_retinaface_20261211/b2/wider_b2_results.json": "7d403a1df8273f8dbdbd967f67f15dc585903debdd7d2f38acc6b3eb2c19a2d3",
+    "retinaface_w8a8_optimization_20261211/b2_baseline_mse/result.json": "88ad0c95a925496ba982142096a5165672602c3f1bc4651405d4282028bd9690",
+    "retinaface_w8a8_optimization_20261211/b2_baseline_mse/scale_audit.json": "3b842776124980d23378034822afb9ae05c2337af89d5b8cd3e145251dea5f8c",
+    "retinaface_w8a8_optimization_20261211/b2_tqt_batched/result.json": "3a3197cb077af34b4fd090fe4cef65c4ec2bd2be7f970c995c7d370a2f48a1d0",
+    "retinaface_w8a8_optimization_20261211/b2_tqt_batched/scale_audit.json": "23eaf34eede9fe26b64467dce0c2729c96bfe01e36991a32f745f581a0a50e54",
+    "offline_54_retinaface_20261211/b3a/train-b3a-50.log": "34d885d8f6ac43e56d2b83e45d665d99b228dc3a9e9ca98977d8e8b033ce7510",
+    ".tmp_b3a_eval_20261210/b3a_business_host_results.json": "7555946d84c71cd74511e0dccbcbe9c42f84326dda50727498909f696698073f",
+    "offline_54_retinaface_20261211/b3a/score.log": "d7c84b9f5c45393c5e77e351409e73f9f67bd76d146686b553e68baaa797d4d6",
+    "retinaface_w8a8_optimization_20261211/b3a_baseline_mse/result.json": "da6d295770a2f0951e733fc06130d304f340b7032a50ccdf41d8ff5322fc5baa",
+    "retinaface_w8a8_optimization_20261211/b3a_baseline_mse/scale_audit.json": "8c967e24746dbe8bd7b8bf32ec6238c1a61f6278aeaa8c82923ebc2b39a75e0b",
+    "retinaface_w8a8_optimization_20261211/b3a_tqt_batched/result.json": "82fe03e4b9c4629435bc5d0965a9bdc7bd9a9633e45abe7ddfc0d7c803ca66d5",
+    "retinaface_w8a8_optimization_20261211/b3a_tqt_batched/scale_audit.json": "b89552d9ca5ed65c3e0d6639bded135fbcd9bed5643d358533037c6199d7d687",
+    "retinaface_w8a8_optimization_20261211/b3a_lock_add/result.json": "b13dbf48960d550a7d6d42fd616b44903ebf4cdf0e18ed7b16fe01c639becc4a",
+    "retinaface_w8a8_optimization_20261211/b3a_lock_add/scale_audit.json": "515be0ca847f4395453cbaa82d3a58c3cdf1b1f6e51801b8bdfdfadb75a47295",
+    "retinaface_w8a8_optimization_20261211/b3a_lock_ssh/result.json": "8e825c95be14a9a80acbd5b6f9bfee170cbe670f1e1fa521700d4bd77727a891",
+    "retinaface_w8a8_optimization_20261211/b3a_lock_ssh/scale_audit.json": "57e89f56a7a4e3339fd1b2c32b25e3a3829381d2a8dc7e46171101c053fd3f92",
+    "retinaface_w8a8_optimization_20261211/b3a_lock_both/result.json": "13cbeeff2f2aa9f911ef3c47221dbb2eea48b54f6e4527efd5aeeecb01806af6",
+    "retinaface_w8a8_optimization_20261211/b3a_lock_both/scale_audit.json": "d58add99c0137db20a8a37a45aec6bc1233d5e4dcef75147ad185ffac67c76eb",
+    "offline_54_retinaface_20261211/b3b/train-b3b-50.log": "805cc02f09c67bea1cae997bc97b4abbc290a2b2c55fec0cd90850f634f5dcd0",
+    ".tmp_b3b_eval_20261210/b3a_business_host_results.json": "c618dc4786f9b994cee0e3e20c1b8c9ab97a75572daaf5f98b72a574c08a3c3f",
+    "offline_54_retinaface_20261211/b3b/score.log": "a69f11f92597b0756133bc00ad67d535a2fee46e508467be8334f8377a14333c",
+    "offline_54_retinaface_20261211/b3b/onnx_verify.log": "52b6c46395186e516b9913d08b737f57c3591e97090a65b5dccd593e9bc6f079",
+    "retinaface_w8a8_optimization_20261211/b3b_baseline_mse/result.json": "22a645733960afc7e822e7dc4af50959611640f19b5ae664f0dc9d60bf5ce534",
+    "retinaface_w8a8_optimization_20261211/b3b_baseline_mse/scale_audit.json": "b934933887d8d2d6f1d391a13db72b4d1d7fd7ae7ca765bd7341b11e54aeb248",
+    "retinaface_w8a8_optimization_20261211/b3b_tqt_batched/host_replay.json": "9f6bfc56933cea329ce9565b64b04dde58f26ffeba869b1634760556f21287cb",
+    "retinaface_w8a8_optimization_20261211/b3b_tqt_batched/result.json": "2ed63d52f6fa0a61cb3d7737933a43a8d38a867cb480cc2c90be9fdcf5d3764e",
+    "retinaface_w8a8_optimization_20261211/b3b_tqt_batched/scale_audit.json": "33c2c1fca3ea60e35babcfa91b930a75fa581c1a4b00791e6acd4d744869e525",
+    "offline_54_retinaface_20261211/b3c/train-b3c-50.log": "099e4ea800666353d43d481b1e6a1c0dd6588399120ae522b51f2f220d0a1cf3",
+    ".tmp_b3c_eval_20261210/b3a_business_host_results.json": "cec62f7eba0c2933507e8ff5176ff33a391c423800e31db1d8fde6635f6915d4",
+    "offline_54_retinaface_20261211/b3c/score.log": "96ba3509510763636c4f22dd17a2a49c2a44631e9ffb1a187245d3a3253f648d",
+    "offline_54_retinaface_20261211/b3c/onnx_verify.log": "39c6f72ee4869c41fe207ed4139cc9c78ea588fd4487dfa6410acb05f232f8ff",
+    "retinaface_w8a8_optimization_20261211/b3c_baseline_mse/result.json": "be49fcf0794e621e913a0722462172f11760a3843f0a95eacbca5a947c1545f3",
+    "retinaface_w8a8_optimization_20261211/b3c_baseline_mse/scale_audit.json": "ec290648e638a8a77cd9ce3389aa5dbdb670b276d3b993f824c3b604c91a41ac",
+    "retinaface_w8a8_optimization_20261211/b3c_tqt_batched/host_replay.json": "cc89157ea60b0ffb3af7fa21a8e128fa0cb1f7a435d92b3411ba65ead7ec220c",
+    "retinaface_w8a8_optimization_20261211/b3c_tqt_batched/result.json": "9797cff7a555a88a8a5d783d40477db4ecbbc7065bc11f283510fc6b611b809d",
+    "retinaface_w8a8_optimization_20261211/b3c_tqt_batched/scale_audit.json": "55c042657003633b3becb784ba711765d1e12c8626bdce496379b18c8a9ce9a1",
+    "retinaface_w8a8_optimization_20261211/b3c_lock_add/result.json": "72b799d2b74d730229b2a431aeb2d4d66f1ab80e957212afefb0b4cdb99bb733",
+    "retinaface_w8a8_optimization_20261211/b3c_lock_add/scale_audit.json": "d98413118db295ef4486e66d4371afe30d0cf985a55cd4ebee2625fea51147f3",
+    "retinaface_w8a8_optimization_20261211/b3c_lock_ssh/result.json": "ac56a2b349896cd719dafb7f5e9b02f2cbe264fcf6419cfc5e089d6cf17254e7",
+    "retinaface_w8a8_optimization_20261211/b3c_lock_ssh/scale_audit.json": "8f2d769c3c888383deba57702a50c862ddef0be8435684f50b8d27be423039c1",
+    "retinaface_w8a8_optimization_20261211/b3c_lock_both/result.json": "4e48328e8f46759e0699d71d1e56e589e4190714e6e343dfe98b4bbef2be1666",
+    "retinaface_w8a8_optimization_20261211/b3c_lock_both/scale_audit.json": "ed8ae0b58957bccb18324c1e94260dcf8329b0552bc25d649e3681c6f9b555df"
+  }
+}

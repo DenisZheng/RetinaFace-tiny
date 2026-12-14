@@ -16,7 +16,13 @@ from models import RetinaFace
 from onnx_inference import RetinaFaceONNXInference
 from scripts.check_anchors import _deploy_targets, _train_targets, check_coverage
 from scripts.onnx_export import onnx_export
-from scripts.quantize_espdl import CalibDataset, _collect_output_scales
+from scripts.quantize_espdl import (
+    CalibDataset,
+    _collect_input_scale,
+    _collect_output_scales,
+    build_parser,
+    preprocess_camera_bgr,
+)
 from scripts.verify_onnx_9out import _check_nms, verify
 from train import build_lr_scheduler
 from utils.box_utils import encode
@@ -119,7 +125,9 @@ class ExperimentBTests(unittest.TestCase):
 
             calibration = CalibDataset(val / 'images', max_images=1)
             self.assertEqual(calibration[0].shape, (3, 96, 128))
-            self.assertEqual(calibration[0].count_nonzero().item(), 0)
+            self.assertTrue(torch.isfinite(calibration[0]).all())
+            calibration_fp = CalibDataset(val / 'images', max_images=1, simulate_rgb565=False)
+            self.assertEqual(calibration_fp[0][:, 48, 64].count_nonzero().item(), 0)
 
     def test_ap50_and_learning_rate_resume_math(self):
         truth = torch.tensor([[0., 0., 1., 1.]])
@@ -214,6 +222,35 @@ class ExperimentBTests(unittest.TestCase):
         scales = _collect_output_scales(SimpleNamespace(outputs=outputs))
         self.assertEqual(tuple(scales), ESPDL_OUTPUT_NAMES)
         self.assertEqual(scales['cls_s8'], {'bits': 8, 'scale': 0.125, 'offset': 0.0})
+
+        in_cfg = SimpleNamespace(num_of_bits=8, scale=torch.tensor(2.0), offset=torch.tensor(0.))
+        in_cfg.dominated_by = in_cfg
+        first_op = SimpleNamespace(config=SimpleNamespace(input_quantization_config=[in_cfg]))
+        in_scale = _collect_input_scale(SimpleNamespace(inputs={'input': SimpleNamespace(dest_ops=[first_op])}))
+        self.assertEqual(in_scale, {'bits': 8, 'scale': 2.0, 'offset': 0.0, 'exponent': 1})
+
+        args = build_parser().parse_args(['--onnx', 'a.onnx', '--calib-dir', 'c', '--output', 'o.espdl'])
+        self.assertEqual(args.calib_steps, 256)
+        self.assertEqual(args.calib_algorithm, 'mse')
+        self.assertFalse(args.equalization)
+        self.assertFalse(args.no_rgb565_sim)
+
+        # 竖图（高200宽100）应按 4:3 等比居中补灰边 128，而不是拉伸填满左右边界。
+        portrait = np.full((200, 100, 3), 240, dtype=np.uint8)
+        blob = preprocess_camera_bgr(portrait, simulate_rgb565=True)
+        self.assertEqual(blob.shape, (3, 96, 128))
+        self.assertEqual(blob.dtype, np.float32)
+        expected_pad = np.array([128.0, 128.0, 128.0], dtype=np.float32) - np.array(BGR_MEAN, dtype=np.float32)
+        np.testing.assert_allclose(blob[:, 48, 0], expected_pad, atol=4.0)
+        self.assertGreater(float(blob[0, 48, 64]), 100.0)
+
+        with tempfile.TemporaryDirectory() as folder:
+            sub = Path(folder) / '0--Event'
+            sub.mkdir(parents=True)
+            cv2.imwrite(str(sub / 'sample.jpg'), portrait)
+            ds = CalibDataset(Path(folder), max_images=8)
+            self.assertEqual(len(ds), 1)
+            self.assertEqual(tuple(ds[0].shape), (3, 96, 128))
 
 
 if __name__ == '__main__':
