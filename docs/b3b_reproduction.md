@@ -48,6 +48,10 @@ python scripts/train_b3b.py --stage b3b_scratch350 --data-root "$DATA" --runs "$
 
 训练器会使用 `pretrain=False`，建立独立的随机初始化模型和输出目录，训练 350 轮，以内部 AP50 选出 `best.pth`；`completed.json` 记录最佳 AP50、模型 SHA-256 以及是否达到 36.1124% 基准。中断恢复需保留同一输出目录和日志，继续执行原命令并加 `--resume`。不要把该结果覆写到 B2/B3-A/B3-B 的历史目录。
 
+**2026-12-15 结果：** GTX 1060 上 350/350 轮及 350 次内部验证均完成。最佳 AP50 为 **27.5696%（第 341 轮）**，第 350 轮为 27.5493%，未达到 B3-B 的 36.1124% 基准，差 8.5428 个百分点。最佳 EMA `mobilenet_v2_0.35_best.pth` SHA-256 为 `3582fb0fd6b742d6ed6fd0b9dacd6426aaacaab6a76f4a8751b8016421fba5b5`。训练函数已正常写出 best、last、final 和 checkpoint。外层收尾在写 `completed.json` 前遇到 `NameError: best_sha is not defined`，使容器退出码为 1；已修复该收尾错误并加入回归测试。此 AP50 是训练内部验证集成绩，不是独立产品验收。
+
+本次运行目录：`/home/asc/workspace/retinaface-esp32/runs/b3b-scratch350-20261214-72f3cbc/`。
+
 ## 2.1 按历史谱系分阶段训练
 
 以下为容器内 Bash。先核对 GPU、空闲磁盘、源码、镜像、挂载和输出目录。原始谱系中每段是一个独立进程。`--runs` 使用本次专属路径，三个阶段共用，后续运行换新路径。

@@ -66,6 +66,23 @@ class B3BReproductionTests(unittest.TestCase):
             launch.assert_not_called()
             self.assertFalse((data / 'runs').exists())
 
+    def test_scratch_completion_uses_best_checkpoint_hash_and_ap50_threshold(self):
+        with TemporaryDirectory() as tmp:
+            best = Path(tmp) / 'best.pth'
+            best.write_bytes(b'350-epoch scratch EMA')
+            digest, record = train_b3b.completion_record('b3b_scratch350', None, best, 0.361124)
+            self.assertEqual(record['stage'], 'b3b_scratch350')
+            self.assertEqual(record['best_sha256'], train_b3b.sha(best))
+            self.assertIsNone(record['parent_sha256'])
+            self.assertEqual(record['best_validation_ap50_percent'], 36.1124)
+            self.assertTrue(record['meets_b3b_internal_ap50_reference'])
+            self.assertEqual(record['b3b_reference_pth_sha256'], train_b3b.ARCHIVE['b3b'])
+            self.assertEqual(digest, record['best_sha256'])
+            _, below = train_b3b.completion_record('b3b_scratch350', None, best, 0.361123)
+            self.assertFalse(below['meets_b3b_internal_ap50_reference'])
+            with self.assertRaisesRegex(ValueError, 'AP50'):
+                train_b3b.completion_record('b3b_scratch350', None, best)
+
     def test_ppq_permutations_keep_tensor_identity_and_links(self):
         order = json.loads((quantize_b3b.ROOT / 'scripts/b3b_variable_order.json').read_text())
         variables = {k: SimpleNamespace(_name=k, name=k, is_parameter=True, dest_ops=[1], source_op=None)

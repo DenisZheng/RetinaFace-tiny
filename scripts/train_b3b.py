@@ -85,6 +85,23 @@ def resolve_parent(stage, runs, archived_parent):
     return path, actual
 
 
+def completion_record(stage, parent_sha, best_path, best_ap50=None):
+    best_sha = sha(best_path)
+    completion = {'stage': stage, 'parent_sha256': parent_sha, 'best_sha256': best_sha}
+    if stage in ARCHIVE:
+        completion['matches_archive'] = best_sha == ARCHIVE[stage]
+    else:
+        if best_ap50 is None:
+            raise ValueError('350 轮训练结束但没有内部验证 AP50')
+        completion.update({
+            'best_validation_ap50_percent': float(best_ap50) * 100,
+            'b3b_reference_best_validation_ap50_percent': SCRATCH_B3B_AP50,
+            'meets_b3b_internal_ap50_reference': float(best_ap50) * 100 >= SCRATCH_B3B_AP50,
+            'b3b_reference_pth_sha256': ARCHIVE['b3b'],
+        })
+    return best_sha, completion
+
+
 def write_new(path, record):
     with path.open('x', encoding='utf-8', newline='\n') as stream:
         json.dump(record, stream, ensure_ascii=False, indent=2)
@@ -136,20 +153,11 @@ def main(argv=None):
         dest.mkdir(parents=True)
         write_new(manifest, record)
     train.main(params)
-    completion = {'stage': stage, 'parent_sha256': parent_sha, 'best_sha256': best_sha}
-    if stage in ARCHIVE:
-        completion['matches_archive'] = best_sha == ARCHIVE[stage]
-    else:
+    best_ap50 = None
+    if stage == 'b3b_scratch350':
         checkpoint = torch.load(dest / f'{MOBILENET_V2_035}_checkpoint.ckpt', map_location='cpu', weights_only=True)
         best_ap50 = checkpoint['best_ap50']
-        if best_ap50 is None:
-            raise ValueError('350 轮训练结束但没有内部验证 AP50')
-        completion.update({
-            'best_validation_ap50_percent': float(best_ap50) * 100,
-            'b3b_reference_best_validation_ap50_percent': SCRATCH_B3B_AP50,
-            'meets_b3b_internal_ap50_reference': float(best_ap50) * 100 >= SCRATCH_B3B_AP50,
-            'b3b_reference_pth_sha256': ARCHIVE['b3b'],
-        })
+    best_sha, completion = completion_record(stage, parent_sha, dest / BEST, best_ap50)
     write_new(completed, completion)
     event = 'B3B_SCRATCH350_DONE' if stage == 'b3b_scratch350' else 'B3B_STAGE_DONE'
     print(f'{event} best_sha256={best_sha} completion={json.dumps(completion)}')
