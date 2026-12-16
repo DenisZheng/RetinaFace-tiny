@@ -1,6 +1,8 @@
 # 📸 RetinaFace: Single-stage Dense Face Localisation in the Wild
 
-> **CoreS3 选定模型：B3-B TQT（2026-12-14）**。MobileNetV2-0.35，128×96，纯 W8A8。实板历史回归 AP50 72.173775%，2 次误检命中 93/194，MFN128D 识别判定 14/14 与基准一致。[选型与实板报告](reports/w8a8_20261214.md) · [三阶段训练、导出与量化复现手册](docs/b3b_reproduction.md)。下方为上游项目说明。
+> **CoreS3 选定主选模型：S3-Lite R1 TQT（2026-12-16）**。SCRFD 式 DPUnit 主干（`s3_dp_lite`，S4=48），128×96 RGB 原像素，纯 W8A8（138,768 B / 53 节点）。在未修改 stock ESP-DL 3.3.14、CoreS3 单核 64 KiB 下中位耗时 **21.662 ms**（快于留机 SCRFD-tiny 的 22.922 ms）；134 帧全链路实板回放逐字节一致（134/134 输入、1,206/1,206 输出、MFN128D 识别 **14/14** 一致），120 帧实板 AP50 **77.76%**、mAP50–95 **39.89%**、`th=0.55` 命中 **98/194（FP=2）**。  
+> [选型与实板报告](reports/s3_lite_selection_20261216.md) · [端到端训练、导出与量化复现手册](docs/s3_lite_reproduction.md) · [S3 架构与重训方案](docs/s3_retinaface_architecture_retraining_plan.md)  
+> 历史基线（MobileNetV2-0.35 B3-B，71.1 ms）：[历史报告](reports/w8a8_20261214.md) · [B3-B 复现手册](docs/b3b_reproduction.md)。下方为上游项目说明。
 
 [![Downloads](https://img.shields.io/github/downloads/yakhyo/retinaface-pytorch/total)](https://github.com/yakhyo/retinaface-pytorch/releases)
 [![GitHub Repo stars](https://img.shields.io/github/stars/yakhyo/retinaface-pytorch)](https://github.com/yakhyo/retinaface-pytorch/stargazers)

@@ -6,25 +6,33 @@ from torchvision.ops import box_iou, nms
 from layers import PriorBox
 from utils.box_utils import decode
 from utils.dataset import WiderFaceDetection
-from utils.transform import letterbox_bgr
+from utils.transform import letterbox_bgr, letterbox_rgb_raw, normalize_image_size
 
 
 class ValidationResize:
-    def __init__(self, size):
-        self.size = size
+    def __init__(self, size, input_format: str = "bgr_mean"):
+        if input_format not in ("bgr_mean", "rgb_raw"):
+            raise ValueError(f"Unsupported input_format: {input_format}")
+        self.height, self.width = normalize_image_size(size)
+        self.size = self.height if self.height == self.width else (self.height, self.width)
+        self.input_format = input_format
 
     def __call__(self, image, target):
-        pixels, scale, pad = letterbox_bgr(image, self.size, self.size)
+        if self.input_format == "rgb_raw":
+            pixels, scale, pad = letterbox_rgb_raw(image, self.height, self.width)
+        else:
+            pixels, scale, pad = letterbox_bgr(image, self.height, self.width)
         target = target.copy()
-        target[:, :4] = (target[:, :4] * np.tile(scale, 2) + np.tile(pad, 2)) / self.size
+        norm_xy = np.array([self.width, self.height], dtype=np.float32)
+        target[:, :4] = (target[:, :4] * np.tile(scale, 2) + np.tile(pad, 2)) / np.tile(norm_xy, 2)
         points = target[:, 4:14].reshape(-1, 5, 2)
         valid = (target[:, 14] > 0)[:, None] & (points >= 0).all(axis=2)
-        points[valid] = (points[valid] * scale + pad) / self.size
+        points[valid] = (points[valid] * scale + pad) / norm_xy
         return pixels, target
 
 
-def validation_loader(root, size, batch_size, num_workers, pin_memory=False):
-    dataset = WiderFaceDetection(root, ValidationResize(size), allow_bbox_only=True)
+def validation_loader(root, size, batch_size, num_workers, pin_memory=False, input_format: str = "bgr_mean"):
+    dataset = WiderFaceDetection(root, ValidationResize(size, input_format=input_format), allow_bbox_only=True)
     return DataLoader(
         dataset, batch_size=batch_size, num_workers=num_workers,
         collate_fn=dataset.collate_fn, pin_memory=pin_memory,
@@ -63,8 +71,8 @@ def _ap50(scores, hits, truth_count):
 def evaluate_ap50(model, loader, cfg, device, conf_threshold=0.02, nms_threshold=0.4):
     """固定训练尺度、单类 IoU 0.5 AP，用于选模，不等同官方 Easy/Medium/Hard。"""
     model.eval()
-    size = cfg["image_size"]
-    priors = PriorBox(cfg, (size, size)).generate_anchors().to(device)
+    height, width = normalize_image_size(cfg["image_size"])
+    priors = PriorBox(cfg, (height, width)).generate_anchors().to(device)
     scores, hits = [], []
     truth_count = 0
     for images, targets in loader:

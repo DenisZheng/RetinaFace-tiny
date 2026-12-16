@@ -10,7 +10,7 @@ import torch
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from config import MOBILENET_V2_035, get_config
+from config import ESPDL_NETWORKS, MOBILENET_V2_035, get_config
 from layers import PriorBox
 from models import RetinaFace
 from utils.box_utils import decode, decode_landmarks, nms
@@ -65,14 +65,14 @@ def _check_nms(label, pt_boxes, pt_scores, onnx_boxes, onnx_scores, conf_thresho
 @torch.inference_mode()
 def verify(
     weights, onnx_path, height, width, image=None, atol=1e-5,
-    conf_threshold=0.3, nms_threshold=0.4, strict_nms=False,
+    conf_threshold=0.3, nms_threshold=0.4, strict_nms=False, network=MOBILENET_V2_035,
 ):
     if not 0 < atol <= 1e-5:
-        raise ValueError("Experiment B verification tolerance must be in (0, 1e-5]")
+        raise ValueError("ESP-DL verification tolerance must be in (0, 1e-5]")
     audit_onnx_graph(onnx_path, height, width)
-    print(f"Static graph OK: HxW={height}x{width}, nine ordered outputs, two static Resize nodes")
+    print(f"Static graph OK: network={network}, HxW={height}x{width}, nine ordered outputs, two static Resize nodes")
 
-    cfg = get_config(MOBILENET_V2_035)
+    cfg = get_config(network)
     model = RetinaFace(cfg).eval()
     model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
     priors = PriorBox(cfg, (height, width)).generate_anchors()
@@ -80,13 +80,20 @@ def verify(
     options.intra_op_num_threads = 1
     session = ort.InferenceSession(str(onnx_path), sess_options=options, providers=["CPUExecutionProvider"])
 
-    random_input = np.random.default_rng(42).uniform(-123, 151, (1, 3, height, width)).astype(np.float32)
+    input_format = cfg.get("input_format", "bgr_mean")
+    lo, hi = (0.0, 255.0) if input_format == "rgb_raw" else (-123.0, 151.0)
+    random_input = np.random.default_rng(42).uniform(lo, hi, (1, 3, height, width)).astype(np.float32)
     inputs = [("random", random_input)]
     if image is not None:
         raw = cv2.imread(str(image), cv2.IMREAD_COLOR)
         if raw is None:
             raise ValueError(f"Cannot read validation image: {image}")
-        inputs.append(("image", preprocess_bgr(raw, height, width)[None]))
+        if input_format == "rgb_raw":
+            resized = cv2.resize(raw, (width, height), interpolation=cv2.INTER_LINEAR)
+            pixels = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB).transpose(2, 0, 1).astype(np.float32)
+            inputs.append(("image", pixels[None]))
+        else:
+            inputs.append(("image", preprocess_bgr(raw, height, width)[None]))
 
     native_nms_agrees = True
     for label, pixels in inputs:
@@ -108,8 +115,8 @@ def verify(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Verify experiment B nine-output ONNX against PyTorch")
-    parser.add_argument("--network", choices=[MOBILENET_V2_035], default=MOBILENET_V2_035)
+    parser = argparse.ArgumentParser(description="Verify ESP-DL nine-output ONNX against PyTorch")
+    parser.add_argument("--network", choices=ESPDL_NETWORKS, default=MOBILENET_V2_035)
     parser.add_argument("--weights", type=Path, required=True)
     parser.add_argument("--onnx", type=Path, required=True)
     parser.add_argument("--height", type=int, default=96)
@@ -124,7 +131,7 @@ def main():
     if not 0 <= args.conf_threshold <= 1 or not 0 <= args.nms_threshold <= 1:
         parser.error("Thresholds must be between 0 and 1")
     verify(args.weights, args.onnx, args.height, args.width, args.image, args.atol,
-           args.conf_threshold, args.nms_threshold, args.strict_nms)
+           args.conf_threshold, args.nms_threshold, args.strict_nms, network=args.network)
 
 
 if __name__ == "__main__":

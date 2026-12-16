@@ -13,7 +13,9 @@ from models.backbones import (
     mobilenet_v2,
     resnet18,
     resnet34,
-    resnet50
+    resnet50,
+    S3DPBackbone,
+    S3DPNeck,
 )
 from torchvision import models
 from models.common import SSH, FPN, IntermediateLayerGetterByIndex
@@ -141,38 +143,50 @@ class RetinaFace(nn.Module):
     def __init__(self, cfg: dict = None, export_espdl: bool = False) -> None:
         super().__init__()
         self.export_espdl = export_espdl
-        backbone = build_backbone(cfg['name'], cfg['pretrain'])
-        self.fx = get_layer_extractor(cfg, backbone)  # feature extraction
-
+        self.architecture = cfg.get('architecture', 'legacy')
         num_anchors = 2
-        out_channels = cfg['out_channel']
-        fpn_in_channels = cfg.get('fpn_in_channels')
-        if fpn_in_channels is None:
-            fpn_in_channels = [cfg['in_channel'] * factor for factor in (2, 4, 8)]
 
-        self.fpn = FPN(
-            fpn_in_channels, out_channels,
-            activation_slope=cfg.get('fpn_activation_slope'), static_upsample=export_espdl,
-        )
-        ssh_slope = cfg.get('ssh_activation_slope')
-        self.ssh1 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
-        self.ssh2 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
-        self.ssh3 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
+        if self.architecture == 's3_dp':
+            filters = cfg['filters']
+            self.backbone = S3DPBackbone(filters)
+            self.neck = S3DPNeck(filters, static_upsample=export_espdl)
+            head_in_channels = cfg['out_channel']
+        else:
+            backbone = build_backbone(cfg['name'], cfg['pretrain'])
+            self.fx = get_layer_extractor(cfg, backbone)  # feature extraction
 
-        self.class_head = ClassHead(in_channels=cfg['out_channel'], num_anchors=num_anchors, fpn_num=3)
-        self.bbox_head = BboxHead(in_channels=cfg['out_channel'], num_anchors=num_anchors, fpn_num=3)
-        self.landmark_head = LandmarkHead(in_channels=cfg['out_channel'], num_anchors=num_anchors, fpn_num=3)
+            out_channels = cfg['out_channel']
+            fpn_in_channels = cfg.get('fpn_in_channels')
+            if fpn_in_channels is None:
+                fpn_in_channels = [cfg['in_channel'] * factor for factor in (2, 4, 8)]
+
+            self.fpn = FPN(
+                fpn_in_channels, out_channels,
+                activation_slope=cfg.get('fpn_activation_slope'), static_upsample=export_espdl,
+            )
+            ssh_slope = cfg.get('ssh_activation_slope')
+            self.ssh1 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
+            self.ssh2 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
+            self.ssh3 = SSH(out_channels, out_channels, activation_slope=ssh_slope)
+            head_in_channels = cfg['out_channel']
+
+        self.class_head = ClassHead(in_channels=head_in_channels, num_anchors=num_anchors, fpn_num=3)
+        self.bbox_head = BboxHead(in_channels=head_in_channels, num_anchors=num_anchors, fpn_num=3)
+        self.landmark_head = LandmarkHead(in_channels=head_in_channels, num_anchors=num_anchors, fpn_num=3)
 
     def forward(self, x: Tensor) -> Tuple[Tensor, ...]:
-        out = self.fx(x)
-        fpn = self.fpn(out)
+        if self.architecture == 's3_dp':
+            features = list(self.neck(self.backbone(x)))
+        else:
+            out = self.fx(x)
+            fpn = self.fpn(out)
 
-        # single-stage headless module
-        feature1 = self.ssh1(fpn[0])
-        feature2 = self.ssh2(fpn[1])
-        feature3 = self.ssh3(fpn[2])
+            # single-stage headless module
+            feature1 = self.ssh1(fpn[0])
+            feature2 = self.ssh2(fpn[1])
+            feature3 = self.ssh3(fpn[2])
 
-        features = [feature1, feature2, feature3]
+            features = [feature1, feature2, feature3]
 
         if self.export_espdl:
             outputs = []

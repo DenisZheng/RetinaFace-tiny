@@ -1,4 +1,7 @@
 MOBILENET_V2_035 = "mobilenet_v2_0.35"
+S3_DP_REF = "s3_dp_ref"
+S3_DP_LITE = "s3_dp_lite"
+ESPDL_NETWORKS = (MOBILENET_V2_035, S3_DP_REF, S3_DP_LITE)
 
 
 cfg_mnet_025 = {
@@ -90,6 +93,46 @@ cfg_mnet_v2_035 = {
     'crop_scales': (0.3, 0.45, 0.6, 0.8, 1.0, 1.1, 1.3, 1.5),
 }
 
+cfg_s3_dp_ref = {
+    'name': S3_DP_REF,
+    'architecture': 's3_dp',
+    'filters': (3, 16, 64, 64, 64, 64),
+    'min_sizes': [[8, 16], [32, 64], [128, 256]],
+    'steps': [8, 16, 32],
+    'variance': [0.1, 0.2],
+    'clip': False,
+    'loc_weight': 2.0,
+    'batch_size': 32,
+    'epochs': 250,
+    'milestones': [190, 220],
+    'image_size': (96, 128),
+    'pretrain': False,
+    'out_channel': 64,
+    'input_format': 'rgb_raw',
+    'scale_min_face_size': False,
+    'crop_scales': (0.3, 0.45, 0.6, 0.8, 1.0, 1.1, 1.3, 1.5),
+}
+
+cfg_s3_dp_lite = {
+    'name': S3_DP_LITE,
+    'architecture': 's3_dp',
+    'filters': (3, 16, 48, 64, 64, 64),
+    'min_sizes': [[8, 16], [32, 64], [128, 256]],
+    'steps': [8, 16, 32],
+    'variance': [0.1, 0.2],
+    'clip': False,
+    'loc_weight': 2.0,
+    'batch_size': 32,
+    'epochs': 250,
+    'milestones': [190, 220],
+    'image_size': (96, 128),
+    'pretrain': False,
+    'out_channel': 64,
+    'input_format': 'rgb_raw',
+    'scale_min_face_size': False,
+    'crop_scales': (0.3, 0.45, 0.6, 0.8, 1.0, 1.1, 1.3, 1.5),
+}
+
 cfg_re18 = {
     'name': 'resnet18',
     'min_sizes': [[16, 32], [64, 128], [256, 512]],
@@ -147,6 +190,8 @@ _CONFIGS = {
     "mobilenetv1_0.50": cfg_mnet_050,
     "mobilenetv2": cfg_mnet_v2,
     MOBILENET_V2_035: cfg_mnet_v2_035,
+    S3_DP_REF: cfg_s3_dp_ref,
+    S3_DP_LITE: cfg_s3_dp_lite,
     "resnet50": cfg_re50,
     "resnet34": cfg_re34,
     "resnet18": cfg_re18,

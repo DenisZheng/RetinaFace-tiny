@@ -8,13 +8,13 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader
 
-from config import MOBILENET_V2_035, NETWORKS, get_config
+from config import ESPDL_NETWORKS, NETWORKS, get_config
 from models import RetinaFace
 from layers import PriorBox, MultiBoxLoss
 
 from utils.dataset import WiderFaceDetection
 from utils.training import ModelEMA, build_b2_optimizer, build_batch_scheduler, restore_rng_state, rng_state
-from utils.transform import Augmentation
+from utils.transform import Augmentation, normalize_image_size
 from utils.validation import evaluate_ap50, validation_loader
 
 
@@ -226,7 +226,9 @@ def main(params):
     cfg = get_config(params.network)
     epochs = cfg['epochs'] if params.epochs is None else params.epochs
     end_epoch = epochs if params.stop_after_epoch is None else params.stop_after_epoch
-    experiment_b = params.network == MOBILENET_V2_035
+    experiment_b = params.network in ESPDL_NETWORKS
+    target_h, target_w = normalize_image_size(cfg['image_size'])
+    input_format = cfg.get('input_format', 'bgr_mean')
     schedule = params.lr_schedule or ('linear' if experiment_b else 'multistep')
     warmup = params.lr_warmup_epochs
     if warmup is None:
@@ -264,8 +266,8 @@ def main(params):
     if val_root is not None:
         if Path(val_root).resolve() == Path(params.train_data).resolve():
             raise ValueError("Validation and training must use different dataset directories")
-        val_loader = validation_loader(val_root, cfg['image_size'], params.batch_size, params.num_workers,
-                                       pin_memory=device.type == "cuda")
+        val_loader = validation_loader(val_root, (target_h, target_w), params.batch_size, params.num_workers,
+                                       pin_memory=device.type == "cuda", input_format=input_format)
 
     dataset = WiderFaceDetection(
         params.train_data,
@@ -285,10 +287,10 @@ def main(params):
         raise ValueError(f"Training has only {len(dataset)} labeled images for batch size {params.batch_size}")
     print("Data successfully loaded!")
 
-    priors = PriorBox(cfg, (cfg['image_size'], cfg['image_size'])).generate_anchors()
+    priors = PriorBox(cfg, (target_h, target_w)).generate_anchors()
     if params.assigner == 'atss':
         atss_level_counts = [
-            math.ceil(cfg['image_size'] / step) ** 2 * len(min_sizes)
+            math.ceil(target_h / step) * math.ceil(target_w / step) * len(min_sizes)
             for step, min_sizes in zip(cfg['steps'], cfg['min_sizes'], strict=True)
         ]
     else:
@@ -371,7 +373,7 @@ def main(params):
         cls_desc = f"QFL(beta={params.qfl_beta:g})" if params.cls_loss == 'qfl' else "CE"
         hnm_desc = "no-HNM" if params.no_hnm else "HNM 7:1"
         assign_desc = f"ATSS topk={params.atss_topk}" if params.assigner == 'atss' else "fixed IoU"
-        print(f"B2: SGD Nesterov | {cls_desc} | {hnm_desc} | bbox={params.bbox_loss} | assign={assign_desc} | {schedule} | LR {lr:g} / {min_lr:g} | warmup {warmup} | "
+        print(f"B2[{params.network} {target_w}x{target_h} {input_format}]: SGD Nesterov | {cls_desc} | {hnm_desc} | bbox={params.bbox_loss} | assign={assign_desc} | {schedule} | LR {lr:g} / {min_lr:g} | warmup {warmup} | "
               f"EMA on | clip 10 | AMP {scaler is not None} | {len(data_loader)} batches/epoch")
     print("Training started!")
     selected_model = ema.model if ema is not None else model

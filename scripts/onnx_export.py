@@ -8,7 +8,7 @@ import torch
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from config import MOBILENET_V2_035, NETWORKS, get_config
+from config import ESPDL_NETWORKS, NETWORKS, get_config
 from models import RetinaFace
 from utils.espdl import ESPDL_INPUT_SIZES, ESPDL_OPSET, ESPDL_OUTPUT_NAMES
 
@@ -45,20 +45,25 @@ def parse_arguments():
         params.height is not None and min(params.height, params.width) <= 0
     ):
         parser.error('--height and --width must be positive and specified together')
-    if params.network == MOBILENET_V2_035:
+    if params.network in ESPDL_NETWORKS:
         if params.dynamic or params.opset not in (None, ESPDL_OPSET):
-            parser.error('Experiment B uses static ESP-DL outputs and opset 18')
+            parser.error('ESP-DL networks use static nine-output export and opset 18')
         if params.height is not None and (params.height, params.width) not in ESPDL_INPUT_SIZES:
-            parser.error('Experiment B supports (height, width) of (320, 320) or (96, 128)')
+            parser.error('ESP-DL networks support (height, width) of (320, 320) or (96, 128)')
     return params
 
 
 @torch.no_grad()
 def onnx_export(params):
     cfg = get_config(params.network)
-    espdl = params.network == MOBILENET_V2_035
-    height = params.height or (cfg['image_size'] if espdl else 640)
-    width = params.width or height
+    espdl = params.network in ESPDL_NETWORKS
+    default_size = cfg['image_size'] if espdl else 640
+    if isinstance(default_size, (tuple, list)):
+        default_h, default_w = int(default_size[0]), int(default_size[1])
+    else:
+        default_h = default_w = int(default_size)
+    height = params.height or default_h
+    width = params.width or (default_w if params.height is None else params.height)
     opset = params.opset or (ESPDL_OPSET if espdl else 16)
     outputs = ESPDL_OUTPUT_NAMES if espdl else ('loc', 'conf', 'landmarks')
     dynamic_axes = None
