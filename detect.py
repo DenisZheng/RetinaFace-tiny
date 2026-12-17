@@ -11,7 +11,7 @@ from config import NETWORKS, get_config
 from models import RetinaFace
 from utils.general import draw_detections
 from utils.box_utils import decode, decode_landmarks, nms
-from utils.transform import BGR_MEAN, preprocess_bgr
+from utils.transform import BGR_MEAN, preprocess_bgr, preprocess_rgb_raw
 
 
 def parse_arguments():
@@ -125,7 +125,13 @@ def main(params):
         raise ValueError(f"Cannot read image: {params.image_path}")
     original_h, original_w = original_image.shape[:2]
     img_height, img_width = params.height or original_h, params.width or original_w
-    if params.height is None:
+    input_format = cfg.get("input_format", "bgr_mean")
+    if input_format == "rgb_raw":
+        if params.height is None:
+            image = cv2.cvtColor(original_image, cv2.COLOR_BGR2RGB).astype(np.float32).transpose(2, 0, 1)
+        else:
+            image = preprocess_rgb_raw(original_image, img_height, img_width)
+    elif params.height is None:
         image = original_image.astype(np.float32)
         image -= BGR_MEAN
         image = image.transpose(2, 0, 1)

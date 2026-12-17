@@ -1,0 +1,166 @@
+{
+  "metric": "Official WIDER FACE Easy/Medium/Hard AP, IoU=0.5, all 3226 validation images",
+  "protocol": {
+    "short_side_resize": "fixed tensor shape; resize to fit without upscaling, centered letterbox",
+    "score_threshold": 0.02,
+    "nms_iou": 0.4,
+    "pre_nms_topk": 5000,
+    "post_nms_topk": 750,
+    "image_list_sha256": "96c7c726c21f3b274a84ee947ff88d135ceac30f5cccb18154f0a0a2e2dea854",
+    "gt_sha256": {
+      "wider_easy_val.mat": "c2fb672d16f75653eb89fb8bc437a7d060896a71cd7a65c1a5a3e4479024099c",
+      "wider_face_val.mat": "1dfe6a9853950f9dde256b5e8bb75d8f272e6bc02a15ae1968f5a9b883f458cb",
+      "wider_hard_val.mat": "bb1af19dc5bc4dd9517dd8ae8096326c68175f2c3411763bdd4f23fa98638b78",
+      "wider_medium_val.mat": "4a031970bc132cef5cfacd05068aabcf4fe15d4a31a1e9f4f00eb134fdf449c1"
+    }
+  },
+  "official_weight": {
+    "path": "retinaface/retinaface_mobilenet0.25_Final.pth",
+    "sha256": "5f7176d1ff4d2f0ae619b2dbad93aa5a832555281d7af1fe792beefd9417c487",
+    "onnx_path": "retinaface/retinaface_mobilenet0.25_Final.onnx",
+    "onnx_sha256": "e587d62ed9ccc4804722854e1a6e5652c0d37b4e3ff7bb46b05955984d8680b6",
+    "onnx_parity_max_abs_640": [
+      1.7628073692321777e-05,
+      1.1920928955078125e-07,
+      2.952665090560913e-05
+    ]
+  },
+  "s3_r1_weight": {
+    "path": "../espressif/espdl_poc/experiments/retinaface_s3_lite/source/s3_dp_lite_r1_best.pth",
+    "sha256": "1948563dcb02c0f976cd09171284e9ad3d15c5acad32f943e623960fcce4f504"
+  },
+  "device": "cuda",
+  "batch_size": 32,
+  "images": 3226,
+  "results": {
+    "official_biubug6_mv1_025_128x96": {
+      "input_hw": [
+        96,
+        128
+      ],
+      "preprocess": "BGR - [104,117,123], letterbox no-upscale",
+      "source_pth_sha256": "5f7176d1ff4d2f0ae619b2dbad93aa5a832555281d7af1fe792beefd9417c487",
+      "params": 426608,
+      "conv_macs": 29434368,
+      "wider_easy_medium_hard": {
+        "easy": 0.2735124663115217,
+        "medium": 0.14839610656670155,
+        "hard": 0.06184641540027218
+      }
+    },
+    "s3_lite_r1_128x96": {
+      "input_hw": [
+        96,
+        128
+      ],
+      "preprocess": "RGB raw 0..255, black letterbox, no-upscale",
+      "source_pth_sha256": "1948563dcb02c0f976cd09171284e9ad3d15c5acad32f943e623960fcce4f504",
+      "params": 79456,
+      "conv_macs": 11560704,
+      "wider_easy_medium_hard": {
+        "easy": 0.5590300942868363,
+        "medium": 0.3895981601590833,
+        "hard": 0.16406985193205703
+      }
+    },
+    "official_biubug6_mv1_025_320x320": {
+      "input_hw": [
+        320,
+        320
+      ],
+      "preprocess": "BGR - [104,117,123], letterbox no-upscale",
+      "source_pth_sha256": "5f7176d1ff4d2f0ae619b2dbad93aa5a832555281d7af1fe792beefd9417c487",
+      "params": 426608,
+      "conv_macs": 245286400,
+      "wider_easy_medium_hard": {
+        "easy": 0.7783031239997382,
+        "medium": 0.6217262629904887,
+        "hard": 0.2761451596876031
+      }
+    },
+    "s3_lite_r1_320x320": {
+      "input_hw": [
+        320,
+        320
+      ],
+      "preprocess": "RGB raw 0..255, black letterbox, no-upscale",
+      "source_pth_sha256": "1948563dcb02c0f976cd09171284e9ad3d15c5acad32f943e623960fcce4f504",
+      "params": 79456,
+      "conv_macs": 96339200,
+      "wider_easy_medium_hard": {
+        "easy": 0.6374608214108975,
+        "medium": 0.5593048148364037,
+        "hard": 0.3262067824457248
+      }
+    }
+  },
+  "sizes_evaluated": [
+    "128x96",
+    "320x320"
+  ],
+  "images_root": "../espressif/espdl_poc/WIDER_val_for_scrfd/images",
+  "ground_truth_root": "SCRFD-tiny/tools/widerface_evaluation/ground_truth",
+  "runtime": {
+    "python_torch": "2.5.1+cu118",
+    "cuda": "11.8",
+    "onnx": "1.17.0",
+    "onnxruntime": "1.20.1"
+  },
+  "report_notes": [
+    "Official biubug6 MobileNetV1-0.25 checkpoint was strictly loaded into the reference model.",
+    "The released official ONNX was compared with the checkpoint at 640x640; maximum absolute errors for loc/conf/landmarks are recorded above.",
+    "Each model uses its own input preprocessing contract; all four result rows use the same 3,226 WIDER validation images and scoring protocol.",
+    "S3-Lite R1 was trained at 128x96. Its 320x320 score is a cross-size compatibility measurement, not a product deployment claim."
+  ],
+  "r1_onnx_320_export": {
+    "source_pth": "../espressif/espdl_poc/experiments/retinaface_s3_lite/source/s3_dp_lite_r1_best.pth",
+    "source_pth_sha256": "1948563dcb02c0f976cd09171284e9ad3d15c5acad32f943e623960fcce4f504",
+    "input_hw": [
+      320,
+      320
+    ],
+    "verification_image": "../espressif/espdl_poc/WIDER_val_for_scrfd/images/0--Parade/0_Parade_Parade_0_364.jpg",
+    "standard_3_output": {
+      "file": "s3_dp_lite_r1_320_standard.onnx (temporary validation export)",
+      "bytes": 338107,
+      "sha256": "7599379586f5f034a564398fcbac96db1d035805df8b16ce3e00c88befbb661f",
+      "opset": 16,
+      "outputs": [
+        "loc",
+        "conf",
+        "landmarks"
+      ],
+      "random_max_abs_error_bbox_conf_landmarks": [
+        6.02e-06,
+        7.153e-07,
+        6.199e-06
+      ],
+      "image_max_abs_error_bbox_conf_landmarks": [
+        1.013279e-05,
+        3.576e-07,
+        1.508e-05
+      ],
+      "nms_anchor_selection": "identical for random and validation image",
+      "validation": "PASS at atol=2e-5; strict atol=1e-5 reports one bbox element over tolerance on this image"
+    },
+    "raw9": {
+      "file": "s3_dp_lite_r1_320_raw9.onnx (temporary validation export)",
+      "bytes": 327907,
+      "sha256": "1111246c912908d341016c9a31fdd8a93b67bf38d46c6283169a22f1bf3ca874",
+      "opset": 18,
+      "outputs": [
+        "cls_s8",
+        "bbox_s8",
+        "landm_s8",
+        "cls_s16",
+        "bbox_s16",
+        "landm_s16",
+        "cls_s32",
+        "bbox_s32",
+        "landm_s32"
+      ],
+      "validation": "PASS at atol=2e-5; identical NMS selections for random input and validation image"
+    },
+    "retention": "Temporary ONNX files were used for verification; their hashes and export commands are retained as evidence."
+  }
+}

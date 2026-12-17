@@ -15,7 +15,7 @@
 1. **速度与体积优于留机 SCRFD-tiny：** 在未修改的 stock ESP-DL 3.3.14、CoreS3 单核 64 KiB 下，`R1 TQT` 中位数 **21.662 ms**（P95 **21.671 ms**），快于同固件 SCRFD-tiny 的 **22.922 ms**（快 1.260 ms），远快于历史 B3-B 的 **71.100 ms**；体积 **138,768 B（135.5 KiB）**、**53 个 EDL2 节点**，总内部内存占用 **87,336 B**（比 SCRFD 的 90,000 B 更低）。
 2. **低误检操作点召回最高：** 120 帧（194 有效脸）上，锁定阈值 `0.55` 命中 **98/194（小脸 42 / 非小脸 56，FP=2）**；更严误检锁定 `0.58` 命中 **95/194（小脸 40 / 非小脸 55，FP=1）**；AP50 **77.76%**、mAP50–95 **39.89%**，均显著超过现用 SCRFD（72.09% / 38.74% / 86 命中）与历史 B3-B（72.17% / 37.68% / 93 命中）。
 3. **五点定位更贴合现有对齐链路：** 14 帧识别基准对比 SCRFD（320×240 像素空间），`R1 TQT` 14/14 全部检出，五点中位误差 **3.61 px**、P95 **6.77 px**（优于 `R2 MSE-256` 的 4.18 px / 7.04 px）。
-4. **数值契约零超差：** PyTorch vs ONNX 严格对拍最大绝对差 `8.34e-6`（≤ `1e-5` 严格门），而 `R2 MSE-256` 为 `1.12e-5`。
+4. **数值对拍需按样本报告：** 代表性输入中，R1 的 PyTorch/ONNX 最大绝对差为 `8.34e-6`。补充测试发现高对比度图 `0_Parade_Parade_0_364.jpg` 会超过 `1e-5`：128×96 有 1/2,016 个 bbox 值最大差 `1.41263e-5`；真实 R1 的 320×320 标准与 raw9 ONNX 上，该图 bbox/conf/landmarks 最大差为 `1.013279e-5 / 3.576e-7 / 1.508e-5`。因此不再把 `1e-5` 描述为所有图都通过；跨平台实测按 `atol=2e-5` 通过，ONNX 浮点差不改变本报告所列 ESP-DL INT8 产物与已完成的 CoreS3 CRC 回放验收。
 
 未压线与待补齐项（如实记录）：
 - 在 120 帧回归集 ≤2 FP 同阈值下，非小脸命中为 **56/70**（距离 `≥57/70` 门槛差 1 张；用户确认两版均不单独再冲这 1 张，按综合指标先选 R1）。
@@ -106,3 +106,28 @@
   - `../espressif/espdl_poc/experiments/retinaface_s3_lite/reports/board_speed_screen_20261216.json`
   - `../espressif/espdl_poc/experiments/retinaface_s3_lite/reports/board_replay_134_20261216.json`
 - 后续建议：在独立于 WIDER val 的盲测集上做最终产品签核；正式固件切换需单独授权。
+
+## 7. 官方 RetinaFace 同尺寸 WIDER 对比与 RV1126B ONNX 验证
+
+### 7.1 官方 MobileNetV1-0.25 比较
+
+评测对象为工作区 `retinaface/retinaface_mobilenet0.25_Final.pth`，SHA-256 `5f7176d1ff4d2f0ae619b2dbad93aa5a832555281d7af1fe792beefd9417c487`。该权重严格加载到 biubug6 官方 MobileNetV1-0.25 参考实现；发布的 640×640 ONNX 与 PTH 对拍，loc/conf/landmarks 最大绝对差为 `1.7628e-5 / 1.1921e-7 / 2.9527e-5`（容差 `1e-4`）。报告和复现脚本在 [widerface_official_same_size_20261216.json](widerface_official_same_size_20261216.json) 与 [`scripts/compare_widerface_sizes.py`](../scripts/compare_widerface_sizes.py)。
+
+| 尺寸（宽×高） | 模型 | WIDER Easy / Medium / Hard AP | 参数量 | 卷积 MAC |
+|---|---|---:|---:|---:|
+| 128×96 | 官方 MobileNetV1-0.25 | 27.35 / 14.84 / 6.18% | 426,608 | 29.434M |
+| 128×96 | S3-Lite R1 | **55.90 / 38.96 / 16.41%** | **79,456** | **11.561M** |
+| 320×320 | 官方 MobileNetV1-0.25 | **77.83 / 62.17 / 27.61%** | 426,608 | 245.286M |
+| 320×320 | S3-Lite R1（128×96 训练权重） | 63.75 / 55.93 / **32.62%** | **79,456** | **96.339M** |
+
+两模型均用同一 WIDER Val 3,226 张图片、同一评估器、score threshold `0.02`、NMS IoU `0.4`、pre-NMS top-k `5000`、post-NMS top-k `750`。各自使用合法预处理：官方为 BGR 减 `[104,117,123]`，S3-Lite 为 RGB 0–255 原像素。WIDER Val 用于 R1 训练轮次选择，因此这组结果是标准验证集比较，不是独立盲测。320×320 行用于说明跨尺寸能运行及其表现，不作为 320×320 产品部署验收。
+
+### 7.2 RV1126B 320×320 ONNX 导出
+
+以真实 R1 权重 SHA-256 `1948563dcb02c0f976cd09171284e9ad3d15c5acad32f943e623960fcce4f504` 分别导出 `standard` 三输出 ONNX 和 `raw9` 九头 ONNX；两者均通过 ONNX Runtime 推理，并与 PyTorch 对拍，随机输入和指定高对比度 WIDER 图片的 NMS Anchor 选择一致。导出命令见 [复现手册第 3.1 节](../docs/s3_lite_reproduction.md#31-rv1126b-通用-onnx真实-r1-权重导出-320320)。临时导出文件及 SHA-256 在 JSON 报告的 `r1_onnx_320_export` 字段中记录。
+
+128×96 训练权重直接用于 320×320 会改变检测效果；WIDER AP 为 Easy/Medium 低于官方 320 模型，而 Hard 高于官方，且历史 120 帧跨尺寸试跑误检显著增加。RV1126B 产品模型仍需单独训练或微调、独立盲测，并在目标芯片/RKNN 工具链完成验收。真实单图超 `1e-5` 的浮点舍入差异见本报告第 1 节和复现手册；标准 ONNX / raw9 推理可用 `atol=2e-5` 复验。
+
+### 7.3 上游提交兼容性结论
+
+已检查上游 `59c470588ea197a56cbd8e17e25fa42dd6b4d126`：SSH 5×5 中间特征重复计算与 WIDER 预测框写为整数两项功能修复都已存在于当前本地实现，浮点写框保留 4 位小数；剩余提交内容主要为格式/import 排序和 Ruff 配置。因此不合入该提交，避免无功能收益的冲突。

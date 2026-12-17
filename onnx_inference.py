@@ -8,9 +8,9 @@ import torch
 from utils.general import draw_detections
 from utils.box_utils import decode, decode_landmarks, nms
 from layers import PriorBox
-from config import MOBILENET_V2_035, NETWORKS, get_config
+from config import ESPDL_NETWORKS, MOBILENET_V2_035, NETWORKS, get_config
 from utils.espdl import ESPDL_INPUT_SIZES, ESPDL_OUTPUT_NAMES, restore_espdl_outputs
-from utils.transform import preprocess_bgr
+from utils.transform import preprocess_bgr, preprocess_rgb_raw
 
 
 def parse_arguments():
@@ -104,15 +104,24 @@ class RetinaFaceONNXInference:
         self.ort_session = ort.InferenceSession(model_path)
         # Config for prior boxes
         self.cfg = get_config(model_name)
-        self.espdl_size = None
-        if model_name == MOBILENET_V2_035:
-            inputs = self.ort_session.get_inputs()
+        self.input_format = self.cfg.get("input_format", "bgr_mean")
+        inputs = self.ort_session.get_inputs()
+        output_names = tuple(value.name for value in self.ort_session.get_outputs())
+        self.raw_nine = output_names == ESPDL_OUTPUT_NAMES
+        self.static_size = None
+        if len(inputs) == 1 and len(inputs[0].shape) == 4:
+            h_dim, w_dim = inputs[0].shape[2], inputs[0].shape[3]
+            if isinstance(h_dim, int) and isinstance(w_dim, int) and h_dim > 0 and w_dim > 0:
+                self.static_size = (h_dim, w_dim)
+        if model_name == MOBILENET_V2_035 and self.raw_nine:
             if (len(inputs) != 1 or inputs[0].name != "input" or inputs[0].shape[:2] != [1, 3] or
-                    tuple(inputs[0].shape[2:]) not in ESPDL_INPUT_SIZES):
+                    self.static_size not in ESPDL_INPUT_SIZES):
                 raise ValueError("Experiment B requires a fixed 320x320 or 128x96 ONNX input")
-            if tuple(value.name for value in self.ort_session.get_outputs()) != ESPDL_OUTPUT_NAMES:
-                raise ValueError("Experiment B requires the ordered nine ESP-DL outputs")
-            self.espdl_size = tuple(inputs[0].shape[2:])
+        elif model_name in ESPDL_NETWORKS and self.raw_nine:
+            if (len(inputs) != 1 or inputs[0].name != "input" or inputs[0].shape[:2] != [1, 3] or
+                    self.static_size is None):
+                raise ValueError("Nine-output ONNX requires a fixed static [1, 3, H, W] input")
+        self.espdl_size = self.static_size if self.raw_nine else None
 
     @staticmethod
     def preprocess_image(image, rgb_mean=(104, 117, 123)):
@@ -128,12 +137,19 @@ class RetinaFaceONNXInference:
         if original_image is None:
             raise ValueError(f"Cannot read image: {image_path}")
         img_height, img_width = original_image.shape[:2]
-        height, width = self.espdl_size or (img_height, img_width)
-        if self.espdl_size is not None:
+        height, width = self.static_size or (img_height, img_width)
+        if self.input_format == "rgb_raw":
+            if self.static_size is not None:
+                image = preprocess_rgb_raw(original_image, height, width)[None]
+            else:
+                image = cv2.cvtColor(original_image, cv2.COLOR_BGR2RGB).astype(np.float32).transpose(2, 0, 1)[None]
+        elif self.static_size is not None:
             image = preprocess_bgr(original_image, height, width)[None]
-            outputs = restore_espdl_outputs(self.ort_session.run(list(ESPDL_OUTPUT_NAMES), {"input": image}))
         else:
             image = self.preprocess_image(original_image)
+        if self.raw_nine:
+            outputs = restore_espdl_outputs(self.ort_session.run(list(ESPDL_OUTPUT_NAMES), {"input": image}))
+        else:
             outputs = self.ort_session.run(None, {"input": image})
         loc, conf, landmarks = (out.squeeze(0) for out in outputs)
 

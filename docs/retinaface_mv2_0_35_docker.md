@@ -1,6 +1,6 @@
 # RetinaFace-MV2-0.35：Docker 训练、导出与 B3-B 量化
 
-**复现已选定的 B3-B 请按[三阶段训练与量化手册](b3b_reproduction.md)执行。** 本页提供 Linux 训练环境、数据检查和通用导出示例。历史工件及 CoreS3 实测见[选型报告](../reports/w8a8_20261214.md)。重新训练需另行授权，使用独立容器和空输出目录。
+**本页保留历史 MobileNetV2-0.35 B3-B 训练与量化流程；该模型已由 S3-Lite R1 取代为 CoreS3 主选。** 复现已上板的历史 B3-B 请按[三阶段训练与量化手册](b3b_reproduction.md)执行；本页提供旧流程所用的 Linux 训练环境和通用导出示例。当前 S3-Lite 主选、实板验收及 RV1126B 320×320 通用 ONNX 指引见 [S3-Lite 复现手册](s3_lite_reproduction.md) 与 [选型报告](../reports/s3_lite_selection_20261216.md)。重新训练需另行授权，使用独立容器和空输出目录。
 
 ---
 
@@ -256,7 +256,7 @@ python scripts/verify_onnx_9out.py \
 | CoreS3 检测曲线、五点识别与恢复证据 | [实板证据](../reports/w8a8_board_20261214.json) |
 | B3-B 选型理由、单核耗时、文件大小与复核命令 | [完整报告](../reports/w8a8_20261214.md) |
 
-历史回放使用 ESP-IDF 5.4.4 和 ESP-DL 3.3.13。双模型回放镜像不用于发布；再次上板前需核对当前留机状态并取得授权。
+历史回放使用 ESP-IDF 5.4.4 和 ESP-DL 3.3.13。双模型回放镜像不用于发布；再次上板前需核对当前留机状态并取得授权。当前 S3-Lite R1 的同尺寸官方模型 WIDER 对比见[机器可读报告](../reports/widerface_official_same_size_20261216.json)；该结果与本页历史 B3-B 配方分开，不应交叉套用。
 
 ---
 

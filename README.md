@@ -4,6 +4,47 @@
 > [选型与实板报告](reports/s3_lite_selection_20261216.md) · [端到端训练、导出与量化复现手册](docs/s3_lite_reproduction.md) · [S3 架构与重训方案](docs/s3_retinaface_architecture_retraining_plan.md)  
 > 历史基线（MobileNetV2-0.35 B3-B，71.1 ms）：[历史报告](reports/w8a8_20261214.md) · [B3-B 复现手册](docs/b3b_reproduction.md)。下方为上游项目说明。
 
+## 本仓库补充：官方基线同尺寸比较与 RV1126B ONNX 导出
+
+WIDER Face Val 共 3,226 张图。两种模型分别遵循各自的预处理契约：官方 `retinaface/retinaface_mobilenet0.25_Final.pth` 使用 BGR 减均值 `[104,117,123]`；S3-Lite R1 使用 RGB 0–255 原像素。两者均使用等比居中补边、不放大、分数阈值 0.02、NMS IoU 0.4、NMS 前最多 5,000 个候选、NMS 后最多保留 750 个框。下表中的尺寸按宽×高表示。
+
+| 输入尺寸 | 模型 | Easy AP | Medium AP | Hard AP | 参数量 | 卷积 MAC |
+|---|---|---:|---:|---:|---:|---:|
+| 128×96 | 官方 biubug6 MobileNetV1-0.25 | 27.35% | 14.84% | 6.18% | 426,608 | 29.434M |
+| 128×96 | S3-Lite R1 | **55.90%** | **38.96%** | **16.41%** | **79,456** | **11.561M** |
+| 320×320 | 官方 biubug6 MobileNetV1-0.25 | **77.83%** | **62.17%** | 27.61% | 426,608 | 245.286M |
+| 320×320 | S3-Lite R1（仍为 128×96 训练权重） | 63.75% | 55.93% | **32.62%** | **79,456** | **96.339M** |
+
+S3-Lite R1 在 128×96 的 Easy/Medium/Hard 都高于官方基线；320×320 时 R1 的 Hard AP 高 5.01 个百分点，官方的 Easy/Medium 分别高 14.08/6.24 个百分点。320×320 结果是将 128×96 训练权重直接用于更大输入后的兼容性评估，不能当作 RV1126B 产品精度承诺。完整模型哈希、标注哈希、评估协议和原始精度见[机器可读报告](reports/widerface_official_same_size_20261216.json)，可用 [`scripts/compare_widerface_sizes.py`](scripts/compare_widerface_sizes.py) 重跑。WIDER Val 用于训练轮次选择，不是独立盲测。
+
+### RV1126B 通用 ONNX 导出
+
+`onnx_export.py` 可从训练好的 `.pth` 导出固定 320×320 标准三输出 ONNX 或九头 `raw9` ONNX。R1 输入契约仍为 RGB 0–255 原像素，不减均值、不除以 255。
+
+```bash
+R1_PTH=../espressif/espdl_poc/experiments/retinaface_s3_lite/source/s3_dp_lite_r1_best.pth
+
+# 常见 ONNX 运行时使用 loc/conf/landmarks 三输出
+python scripts/onnx_export.py --network s3_dp_lite --weights "$R1_PTH" \
+  --height 320 --width 320 --format standard --output /tmp/s3_lite_r1_320.onnx
+python scripts/verify_onnx_standard.py --network s3_dp_lite --weights "$R1_PTH" \
+  --onnx /tmp/s3_lite_r1_320.onnx --height 320 --width 320 \
+  --image /path/to/validation.jpg --atol 2e-5
+
+# RKNN/NPU 需要九路原始检测头时导出 raw9
+python scripts/onnx_export.py --network s3_dp_lite --weights "$R1_PTH" \
+  --height 320 --width 320 --format raw9 --output /tmp/s3_lite_r1_320_raw9.onnx
+python scripts/verify_onnx_9out.py --network s3_dp_lite --weights "$R1_PTH" \
+  --onnx /tmp/s3_lite_r1_320_raw9.onnx --height 320 --width 320 \
+  --image /path/to/validation.jpg --atol 2e-5
+```
+
+已使用真实 R1 权重完成两种格式的导出，并以 PyTorch/ONNX Runtime 对随机输入和 `0_Parade_Parade_0_364.jpg` 做了对拍；两种格式的 NMS 选择均一致。该高对比度图片有少量浮点舍入差异：标准输出 `bbox` 最大差 `1.0133e-5`、关键点最大差 `1.508e-5`，因此实测校验使用 `atol=2e-5`；默认 `1e-5` 会在其中一个 bbox 值上报差。ONNX 可导出和数值对拍通过不代表 RV1126B 的编译、速度或产品精度已经验收，320×320 产品方案需另行训练/微调并完成目标板测试。
+
+### 上游提交核查
+
+检查了上游提交 `59c470588ea197a56cbd8e17e25fa42dd6b4d126`。该提交避免 SSH 重复执行 5×5 中间卷积，并在 WIDER 评估文件中保留浮点框坐标；当前本地实现已包含这两项功能修复。剩余差异主要是格式/import 排序和 `ruff.toml`，不影响模型行为，因此未合入以避免无意义冲突。
+
 [![Downloads](https://img.shields.io/github/downloads/yakhyo/retinaface-pytorch/total)](https://github.com/yakhyo/retinaface-pytorch/releases)
 [![GitHub Repo stars](https://img.shields.io/github/stars/yakhyo/retinaface-pytorch)](https://github.com/yakhyo/retinaface-pytorch/stargazers)
 [![GitHub Repository](https://img.shields.io/badge/GitHub-Repository-blue?logo=github)](https://github.com/yakhyo/retinaface-pytorch)

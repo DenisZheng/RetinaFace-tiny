@@ -5,7 +5,8 @@
 | 目标 | 从哪一节开始 | 怎么判断成功 |
 |---|---|---|
 | **从归档 ONNX 重做量化** | 第 4 节（`s3_dp_lite_r1_128x96.onnx` + 256 张原图） | 通过 70 算子纯 W8A8 审计；EDL2 与冻结交付件 `semantic_equal=True`；120 帧 AP50 `77.76%`、mAP50–95 `39.89%` |
-| **从最佳权重重新导出 ONNX** | 第 3 节（`s3_dp_lite_r1_best.pth`） | `verify_onnx_9out.py --atol 1e-5 --strict-nms` 输出 `[ALL PASSED]`（实测最大差 `8.34e-6`） |
+| **从归档权重重新导出 CoreS3 128×96 ONNX** | 第 3 节（`s3_dp_lite_r1_best.pth`） | 九输出静态图体检、输入输出数值对拍通过；R1 代表性输入最大差 `8.34e-6`，高对比度单图例外见正文 |
+| **从归档权重验证 RV1126B 320×320 ONNX** | 第 3.1 节（R1 `s3_dp_lite_r1_best.pth`） | `standard` 与 `raw9` 均成功导出；PyTorch/ORT 对拍通过，单图最大输出差按已记录 `atol=2e-5` 核验；这不代表目标芯片精度验收 |
 | **从零完整重训练** | 第 2 节（`r0` 250 轮 → `r1` 50 轮） | 产出最佳 EMA `s3_dp_lite_best.pth`，通过第 3–4 节导出与量化并重新评估 120 帧/独立盲测集 |
 
 - 架构设计背景：[s3_retinaface_architecture_retraining_plan.md](s3_retinaface_architecture_retraining_plan.md)
@@ -16,7 +17,7 @@
 
 ## 1. 固定代码、数据与训练环境
 
-1. **源码：** 本仓库 `main` 分支，核心实现见 [models/backbones/s3_dp.py](../models/backbones/s3_dp.py)、[config.py](../config.py)（`S3_DP_LITE`）、[train.py](../train.py)、[utils/transform.py](../utils/transform.py)、[scripts/train_s3_lite.py](../scripts/train_s3_lite.py)、[scripts/onnx_export.py](../scripts/onnx_export.py)、[scripts/verify_onnx_9out.py](../scripts/verify_onnx_9out.py)、[scripts/quantize_s3_lite.py](../scripts/quantize_s3_lite.py)。
+1. **源码：** 本仓库 `main` 分支，核心实现见 [models/backbones/s3_dp.py](../models/backbones/s3_dp.py)、[config.py](../config.py)（`S3_DP_LITE`）、[train.py](../train.py)、[utils/transform.py](../utils/transform.py)、[scripts/train_s3_lite.py](../scripts/train_s3_lite.py)、[scripts/onnx_export.py](../scripts/onnx_export.py)、[scripts/verify_onnx_9out.py](../scripts/verify_onnx_9out.py)、[scripts/verify_onnx_standard.py](../scripts/verify_onnx_standard.py)、[scripts/quantize_s3_lite.py](../scripts/quantize_s3_lite.py)。同尺寸官方对比脚本为 [scripts/compare_widerface_sizes.py](../scripts/compare_widerface_sizes.py)，完整数据见[机器可读报告](../reports/widerface_official_same_size_20261216.json)。
 2. **训练容器：** 在独立 Linux GPU 宿主机上按 [Docker 流程](retinaface_mv2_0_35_docker.md) 从 [Dockerfile.train](../Dockerfile.train) 构建训练镜像（PyTorch `2.4.1+cu121`、CUDA `12.1`、NumPy `1.26.4`、OpenCV `4.10.0.84`、ONNX `1.16.2`、ORT `1.19.2`）。
 3. **WIDER Face 数据集：** 数据根目录下需包含 `train/{label.txt,images/}` 与 `val/{label.txt,images/}`，使用原始 WIDER 标注与图像，不重排不转码：
 
@@ -96,6 +97,34 @@ sha256sum "$PTH" "$ONNX"
 ```
 
 验收条件：必须输出 `[ALL PASSED]` 且 `identical NMS choices`。归档 R1 ONNX SHA-256 为 `121ade5da8d3bc624453a6d1e217056a77e818445f083ac6e8ba7b569ca26595`（随机 0–255 输入 `bbox/cls/landm` 最大绝对差分别为 `5.84e-6 / 3.73e-7 / 6.68e-6`，业务第 15 帧最大绝对差 `8.34e-6`，均 ≤ `1e-5`；注：在部分高对比度原图如 `0_Parade_Parade_0_364.jpg` 上，0–255 原像素 Conv+BN 折叠浮点舍入可在 1/2016 个 bbox 元素上达 `1.41e-5`，远小于 INT8 步长 `0.0625`）。
+
+---
+
+## 3.1 RV1126B 通用 ONNX：真实 R1 权重导出 320×320
+
+RV1126B 项目输入为 320×320。当前 `onnx_export.py` 支持标准三输出 `loc/conf/landmarks` 和适用于 RKNN/NPU 的 `raw9` 九头格式。以下命令使用归档真实 R1 PTH；输入契约为 RGB 原像素 0–255，不减均值、不除以 255。
+
+```bash
+set -euo pipefail
+PTH=../espressif/espdl_poc/experiments/retinaface_s3_lite/source/s3_dp_lite_r1_best.pth
+IMAGE=/path/to/0_Parade_Parade_0_364.jpg
+
+python scripts/onnx_export.py --network s3_dp_lite --weights "$PTH" \
+    --height 320 --width 320 --format standard --output /tmp/s3_lite_r1_320_standard.onnx
+python scripts/verify_onnx_standard.py --network s3_dp_lite --weights "$PTH" \
+    --onnx /tmp/s3_lite_r1_320_standard.onnx --height 320 --width 320 \
+    --image "$IMAGE" --atol 2e-5
+
+python scripts/onnx_export.py --network s3_dp_lite --weights "$PTH" \
+    --height 320 --width 320 --format raw9 --output /tmp/s3_lite_r1_320_raw9.onnx
+python scripts/verify_onnx_9out.py --network s3_dp_lite --weights "$PTH" \
+    --onnx /tmp/s3_lite_r1_320_raw9.onnx --height 320 --width 320 \
+    --image "$IMAGE" --atol 2e-5
+```
+
+**已实测：** 两种 ONNX 均由真实 R1 权重导出，随机输入和 `0_Parade_Parade_0_364.jpg` 的 PyTorch/ORT 原始输出及解码框、关键点对拍通过；两次图像测试均选择相同 NMS Anchor。随机输入最大绝对差为 bbox/conf/landmarks=`6.020e-6 / 7.153e-7 / 6.199e-6`；该图片最大差为 `1.013279e-5 / 3.576e-7 / 1.508e-5`。因此该真实图片按 `atol=1e-5` 会在一个 bbox 元素失败，按 `2e-5` 通过；详情和两个 ONNX 的 SHA-256 见[同尺寸报告](../reports/widerface_official_same_size_20261216.json)。
+
+**精度边界：** R1 是按 128×96 训练的权重，导出为 320×320 只证明通用 ONNX 可以运行、且 ONNX 与 PyTorch 输出相符。它不能证明该权重在 RV1126B 产品输入上的检测质量。WIDER 320×320 同尺寸评估中 Easy/Medium/Hard 为 63.75/55.93/32.62%，与官方 320×320 模型的 77.83/62.17/27.61% 混合；120 帧跨尺寸业务试跑也出现大量误检。产品方案需单独训练或微调，之后在独立盲测集和目标芯片上验收。
 
 ---
 

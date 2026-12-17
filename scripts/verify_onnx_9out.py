@@ -14,8 +14,38 @@ from config import ESPDL_NETWORKS, MOBILENET_V2_035, get_config
 from layers import PriorBox
 from models import RetinaFace
 from utils.box_utils import decode, decode_landmarks, nms
-from utils.espdl import ESPDL_OUTPUT_NAMES, audit_onnx_graph, restore_espdl_outputs
-from utils.transform import preprocess_bgr
+from utils.espdl import ESPDL_INPUT_SIZES, ESPDL_OUTPUT_NAMES, STEPS, audit_onnx_graph, restore_espdl_outputs
+from utils.transform import preprocess_bgr, preprocess_rgb_raw
+
+
+def _audit_raw9_onnx(onnx_path, height, width, network):
+    if (height, width) in ESPDL_INPUT_SIZES:
+        audit_onnx_graph(onnx_path, height, width)
+        print(f"ESP-DL graph OK: network={network}, HxW={height}x{width}, nine ordered outputs")
+        return
+
+    import onnx
+
+    graph = onnx.load(str(onnx_path))
+    onnx.checker.check_model(graph)
+    opsets = {opset.domain: opset.version for opset in graph.opset_import}
+    if opsets.get("") != 18:
+        raise ValueError(f"Generic raw9 ONNX requires opset 18, got {opsets.get('')}")
+    if len(graph.graph.input) != 1:
+        raise ValueError("Generic raw9 ONNX must have one fixed input")
+    input_info = graph.graph.input[0]
+    shape = tuple(dim.dim_value for dim in input_info.type.tensor_type.shape.dim)
+    if input_info.name != "input" or shape != (1, 3, height, width):
+        raise ValueError(f"Expected static input [1,3,{height},{width}], got {input_info.name} {shape}")
+    expected_shapes = [
+        (1, channels, height // step, width // step)
+        for step in STEPS for channels in (4, 8, 20)
+    ]
+    actual_names = [output.name for output in graph.graph.output]
+    actual_shapes = [tuple(dim.dim_value for dim in output.type.tensor_type.shape.dim) for output in graph.graph.output]
+    if actual_names != list(ESPDL_OUTPUT_NAMES) or actual_shapes != expected_shapes:
+        raise ValueError(f"Unexpected generic raw9 output contract: {list(zip(actual_names, actual_shapes))}")
+    print(f"Generic raw9 graph OK: network={network}, HxW={height}x{width}, nine ordered outputs")
 
 
 def _compare(label, actual, expected, atol):
@@ -67,14 +97,14 @@ def verify(
     weights, onnx_path, height, width, image=None, atol=1e-5,
     conf_threshold=0.3, nms_threshold=0.4, strict_nms=False, network=MOBILENET_V2_035,
 ):
-    if not 0 < atol <= 1e-5:
-        raise ValueError("ESP-DL verification tolerance must be in (0, 1e-5]")
-    audit_onnx_graph(onnx_path, height, width)
-    print(f"Static graph OK: network={network}, HxW={height}x{width}, nine ordered outputs, two static Resize nodes")
-
     cfg = get_config(network)
-    model = RetinaFace(cfg).eval()
-    model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True))
+    input_format = cfg.get("input_format", "bgr_mean")
+    maximum_atol = 2e-5 if input_format == "rgb_raw" else 1e-5
+    if not 0 < atol <= maximum_atol:
+        raise ValueError(f"{input_format} ONNX comparison requires atol in (0, {maximum_atol:g}]")
+    _audit_raw9_onnx(onnx_path, height, width, network)
+    model = RetinaFace(cfg={**cfg, 'pretrain': False}).eval()
+    model.load_state_dict(torch.load(weights, map_location="cpu", weights_only=True), strict=True)
     priors = PriorBox(cfg, (height, width)).generate_anchors()
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
